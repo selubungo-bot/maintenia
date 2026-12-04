@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2547">
+<title>Maintenia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--navy:#0a2547;--navy2:#15396b;--sig:#e8730c;--bg:#eef2f7;--card:#fff;--tx:#14213a;--mu:#5b6b84;--bd:#d5deea}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.4}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:19px;margin:0;font-weight:600}
+header button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:14px}
+main{padding:14px 14px 150px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--navy2);border-radius:8px;padding:12px 14px;margin-bottom:10px;position:relative}
+.card b{display:block;font-weight:600}
+.card small{color:var(--mu)}
+.card .sm{position:absolute;right:10px;top:10px}
+.st-en_cours{border-left-color:var(--sig)}.st-terminee{border-left-color:#2e8b57}.st-annulee{border-left-color:#999}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 2px;font:inherit;font-size:12.5px;color:var(--mu)}
+nav button.on{color:var(--navy);font-weight:600;box-shadow:inset 0 3px 0 var(--sig)}
+.fab{position:fixed;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:var(--sig);color:#fff;font-size:30px;box-shadow:0 3px 10px #0004}
+button,input,select,textarea{font:inherit}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:12px 16px;width:100%;font-weight:500}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.btn.del{background:#fff;color:#b3261e;border:1px solid #b3261e}
+.sm{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:5px 10px;font-size:13px}
+label{display:block;margin:12px 0 4px;font-size:14px;color:var(--mu)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+textarea{min-height:84px}
+.login{max-width:380px;margin:0 auto;padding:12vh 20px}
+.login h1{color:var(--navy);margin:0 0 4px}
+.login p{color:var(--mu);margin-top:0}
+.modal{position:fixed;inset:0;background:#0a254799;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 4px;color:var(--navy);font-size:18px}
+.row{display:flex;gap:10px;margin-top:16px}
+.err{color:#b3261e}.empty{color:var(--mu);text-align:center;margin-top:40px}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block;padding:10px;color:#000;background:#fff}
+#print h1{color:var(--navy);border-bottom:3px solid var(--navy);padding-bottom:6px}#print h3{margin:16px 0 2px;color:var(--navy)}#print p{margin:0;white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<script>
+const URL_SB='https://fvhddrvzoewqoxknhnmk.supabase.co';
+let KEY=localStorage.getItem('maintenia_key')||'';
+let sb,user,cur='interventions',rows=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ST=['planifiee','en_cours','terminee','annulee'],TY=['installation','maintenance','depannage'],PR=['basse','normale','haute','urgente'];
+const fmt=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'';
+const TB={
+ interventions:{n:'Interventions',t:r=>r.titre,s:r=>[r.type,r.statut,fmt(r.date_prevue)].filter(Boolean).join(' · '),f:[['titre','Titre'],['description','Description','area'],['type','Type','sel',TY],['statut','Statut','sel',ST],['priorite','Priorité','sel',PR],['site_id','Site','ref','sites'],['equipement_id','Équipement','ref','equipements'],['technicien_id','Technicien','ref','techniciens'],['date_prevue','Date prévue','datetime-local']]},
+ rapports_interventions:{n:'Rapports',t:r=>r.resume||'Rapport',s:r=>fmt(r.created_at),f:[['intervention_id','Intervention','ref','interventions'],['resume','Résumé'],['actions_realisees','Actions réalisées','area'],['materiel_utilise','Matériel utilisé','area'],['resultat','Résultat','area']]},
+ sites:{n:'Sites',t:r=>r.nom,s:r=>[r.client,r.adresse].filter(Boolean).join(' · '),f:[['nom','Nom du site'],['client','Client'],['adresse','Adresse']]},
+ equipements:{n:'Équipements',t:r=>[r.type,r.modele].filter(Boolean).join(' ')||'Équipement',s:r=>[r.adresse_ip,r.numero_serie].filter(Boolean).join(' · '),f:[['type','Type'],['marque','Marque'],['modele','Modèle'],['numero_serie','N° de série'],['adresse_ip','Adresse IP'],['site_id','Site','ref','sites']]},
+ techniciens:{n:'Techniciens',t:r=>r.nom,s:r=>[r.specialite,r.telephone].filter(Boolean).join(' · '),f:[['nom','Nom'],['telephone','Téléphone','tel'],['specialite','Spécialité']]}
+};
+function setup(msg){
+ $('#app').innerHTML=`<div class="login"><h1>Maintenia</h1><p>Colle la clé « anon public » (ou « publishable ») de ton projet Supabase. Elle reste dans ce navigateur.</p>
+ <label>Clé publique</label><input id="k" autocomplete="off"><div class="err">${esc(msg||'')}</div><div class="row"><button class="btn" id="ok">Enregistrer la clé</button></div></div>`;
+ $('#ok').onclick=()=>{const v=$('#k').value.trim();if(!v)return;localStorage.setItem('maintenia_key',v);KEY=v;boot()};
+}
+function login(msg){
+ $('#app').innerHTML=`<div class="login"><h1>Maintenia</h1><p>Sites, interventions et rapports.</p>
+ <label>E-mail</label><input id="e" type="email" autocomplete="username"><label>Mot de passe</label><input id="p" type="password" autocomplete="current-password">
+ <div class="err">${esc(msg||'')}</div><div class="row"><button class="btn" id="go">Se connecter</button></div>
+ <div class="row"><button class="btn alt" id="chg">Changer la clé</button></div></div>`;
+ $('#go').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});error?login('Connexion refusée : '+error.message):boot()};
+ $('#chg').onclick=()=>{localStorage.removeItem('maintenia_key');KEY='';setup()};
+}
+async function boot(){
+ if(!KEY)return setup();
+ sb=supabase.createClient(URL_SB,KEY);
+ const{data}=await sb.auth.getSession();
+ if(!data.session)return login();
+ user=data.session.user;shell();load();
+}
+function shell(){
+ $('#app').innerHTML=`<header><h1 id="ttl"></h1><button id="out">Déconnexion</button></header><main id="main"></main>
+ <button class="fab" id="add" aria-label="Ajouter">+</button>
+ <nav>${Object.entries(TB).map(([k,v])=>`<button data-t="${k}">${v.n}</button>`).join('')}</nav>`;
+ $('#out').onclick=async()=>{await sb.auth.signOut();login()};
+ $('#add').onclick=()=>form({});
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{cur=b.dataset.t;load()});
+ $('#main').onclick=e=>{
+  const p=e.target.closest('[data-print]');if(p)return printReport(p.dataset.print);
+  const c=e.target.closest('.card');if(c)form(rows.find(r=>r.id===c.dataset.id));
+ };
+}
+async function load(){
+ const T=TB[cur];$('#ttl').textContent=T.n;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===cur));
+ $('#main').innerHTML='<p class="empty">Chargement…</p>';
+ const{data,error}=await sb.from(cur).select('*').order('created_at',{ascending:false});
+ if(error)return $('#main').innerHTML=`<p class="err">${esc(error.message)}</p>`;
+ rows=data;
+ $('#main').innerHTML=rows.length?rows.map(r=>`<div class="card st-${r.statut||''}" data-id="${r.id}"><b>${esc(T.t(r)||'(sans titre)')}</b><small>${esc(T.s(r))}</small>${cur==='rapports_interventions'?`<button class="sm" data-print="${r.id}">PDF</button>`:''}</div>`).join(''):`<p class="empty">Rien ici pour le moment. Appuie sur + pour ajouter.</p>`;
+}
+async function form(r){
+ const T=TB[cur];
+ const refs={};
+ await Promise.all(T.f.filter(f=>f[2]==='ref').map(async f=>{const{data}=await sb.from(f[3]).select('*').order('created_at',{ascending:false});refs[f[3]]=data||[]}));
+ const lab=(t,x)=>t==='interventions'?x.titre:t==='equipements'?[x.type,x.modele].join(' '):x.nom;
+ const inp=f=>{const[k,l,t,o]=f,v=r[k]??'';
+  if(t==='area')return`<textarea name="${k}">${esc(v)}</textarea>`;
+  if(t==='sel')return`<select name="${k}">${o.map(x=>`<option ${x===v||(!v&&x==='normale')?'selected':''}>${x}</option>`).join('')}</select>`;
+  if(t==='ref')return`<select name="${k}"><option value="">—</option>${refs[o].map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(lab(o,x))}</option>`).join('')}</select>`;
+  if(t==='datetime-local')return`<input type="datetime-local" name="${k}" value="${v?new Date(new Date(v)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}">`;
+  return`<input name="${k}" type="${t||'text'}" value="${esc(v)}">`};
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="sheet"><h2>${r.id?'Modifier':'Nouveau'} · ${T.n.toLowerCase()}</h2><form id="f">${T.f.map(f=>`<label>${f[1]}</label>${inp(f)}`).join('')}</form><div class="err" id="fe"></div>
+ <div class="row"><button class="btn alt" id="c">Annuler</button><button class="btn" id="s">Enregistrer</button></div>${r.id?'<div class="row"><button class="btn del" id="d">Supprimer</button></div>':''}</div>`;
+ document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+ m.querySelector('#c').onclick=()=>m.remove();
+ m.querySelector('#s').onclick=async()=>{
+  const o={};new FormData(m.querySelector('#f')).forEach((v,k)=>o[k]=v===''?null:v);
+  if(o.date_prevue)o.date_prevue=new Date(o.date_prevue).toISOString();
+  if(!r.id&&(cur==='interventions'||cur==='rapports_interventions'))o.created_by=user.id;
+  const{error}=r.id?await sb.from(cur).update(o).eq('id',r.id):await sb.from(cur).insert(o);
+  if(error)return m.querySelector('#fe').textContent=error.message;
+  m.remove();load();
+ };
+ const d=m.querySelector('#d');
+ if(d)d.onclick=async()=>{if(!confirm('Supprimer cet élément ?'))return;const{error}=await sb.from(cur).delete().eq('id',r.id);if(error)return m.querySelector('#fe').textContent=error.message;m.remove();load()};
+}
+async function printReport(id){
+ const{data:r,error}=await sb.from('rapports_interventions').select('*, interventions(*, sites(nom,adresse), equipements(type,marque,modele,numero_serie), techniciens(nom))').eq('id',id).single();
+ if(error)return alert(error.message);
+ const i=r.interventions||{},s=i.sites||{},e=i.equipements||{},t=i.techniciens||{};
+ const b=(h,v)=>v?`<h3>${h}</h3><p>${esc(v)}</p>`:'';
+ $('#print').innerHTML=`<h1>Rapport d'intervention</h1><p><b>${esc(i.titre||'')}</b></p>
+ ${b('Type / statut',[i.type,i.statut].filter(Boolean).join(' · '))}${b('Site',[s.nom,s.adresse].filter(Boolean).join(', '))}
+ ${b('Équipement',[e.type,e.marque,e.modele,e.numero_serie].filter(Boolean).join(' '))}${b('Technicien',t.nom)}${b('Date',fmt(r.created_at))}
+ ${b('Résumé',r.resume)}${b('Actions réalisées',r.actions_realisees)}${b('Matériel utilisé',r.materiel_utilise)}${b('Résultat',r.resultat)}`;
+ window.print();
+}
+boot();
+</script>
+</body>
+</html>
