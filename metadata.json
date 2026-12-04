@@ -1,0 +1,6 @@
+{
+  "name": "Maintenia",
+  "description": "Application de gestion de maintenance, interventions, sites, équipements et rapports techniques.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
