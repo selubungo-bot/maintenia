@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2547">
+<title>Maintenia — Gestion de Maintenance</title>
+<meta name="description" content="Plateforme de gestion de maintenance, interventions, sites, équipements, rapports techniques et contrôle d'accès par rôles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --navy:#0a2547;
+  --accent:#e8730c;
+  --bg:#f8fafc;
+  --surface:#ffffff;
+  --surface-alt:#f1f5f9;
+  --tx:#0f172a;
+  --mu:#64748b;
+  --bd:#e2e8f0;
+  --ok:#16a34a;
+  --warn:#d97706;
+  --bad:#dc2626;
+  --font-display:'Plus Jakarta Sans',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --bg-image:none;
+}
+body[data-theme=dark]{
+  --bg:#020617;
+  --surface:#0f172a;
+  --surface-alt:#1e293b;
+  --tx:#f8fafc;
+  --mu:#94a3b8;
+  --bd:#1e293b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--font-body);
+  background-color:var(--bg);
+  background-image:var(--bg-image);
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+  color:var(--tx);
+  font-size:14px;
+  line-height:1.5;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4,.fd{font-family:var(--font-display)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{
+  width:100%;
+  padding:9px 12px;
+  border:1px solid var(--bd);
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--tx);
+  font-size:13.5px;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-offset:-1px}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:12px;font-weight:600;color:var(--mu);margin:12px 0 5px}
+
+/* Auth layout */
+.auth-wrap{min-height:100vh;display:flex;flex-direction:column}
+@media(min-width:960px){.auth-wrap{flex-direction:row}}
+.auth-side{
+  position:relative;
+  background-color:#0f172a;
+  background-image:linear-gradient(rgba(2,6,23,.78),rgba(2,6,23,.88)),url('/assets/backgrounds/tower.jpg');
+  background-size:cover;
+  background-position:center;
+  color:#f8fafc;
+  padding:32px 24px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  border-bottom:1px solid #1e293b;
+}
+@media(min-width:960px){.auth-side{width:44%;padding:56px;border-bottom:0;border-right:1px solid #1e293b}}
+body.has-bg .main-col{background:rgba(248,250,252,.88);backdrop-filter:blur(3px)}
+body[data-theme=dark].has-bg .main-col{background:rgba(2,6,23,.84);backdrop-filter:blur(3px)}
+.bg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:8px}
+@media(max-width:700px){.bg-grid{grid-template-columns:repeat(2,1fr)}}
+.bg-card{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--surface);padding:0;text-align:left}
+.bg-card.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(10,37,71,.25)}
+.bg-thumb{height:58px;background:var(--surface-alt);display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--mu);overflow:hidden}
+.bg-thumb img{width:100%;height:100%;object-fit:cover}
+.bg-lbl{padding:6px 8px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.danger-zone{border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.05);border-radius:12px;padding:18px;margin-top:20px}
+.auth-side h1{font-size:clamp(1.45rem,3vw,2.3rem);line-height:1.15;margin:28px 0 12px;color:#fff}
+.auth-side p{color:#94a3b8;max-width:440px;margin:0}
+.auth-feats{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:36px;padding-top:24px;border-top:1px solid #1e293b;font-size:12.5px}
+@media(max-width:600px){.auth-feats{display:none}.auth-side{padding:22px 18px}.auth-side h1{margin:16px 0 8px}}
+.auth-feats b{display:block;color:#fff;margin-bottom:4px}
+.auth-feats span{color:#94a3b8}
+.auth-main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.auth-box{width:100%;max-width:410px}
+.seg{display:flex;gap:4px;padding:4px;background:var(--surface-alt);border:1px solid var(--bd);border-radius:9px;margin-bottom:20px;max-width:100%;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;padding:8px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap}
+.seg button.on{background:var(--surface);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* Workspace Shell */
+.shell{min-height:100vh;display:flex;overflow-x:hidden}
+.sidebar{
+  width:252px;
+  flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--bd);
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+}
+.side-brand{
+  height:64px;
+  padding:0 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-bottom:1px solid var(--bd);
+}
+.side-brand img{height:30px;width:30px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--bd);padding:2px;flex-shrink:0}
+.side-brand span{font-family:var(--font-display);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-nav{flex:1;padding:14px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.side-nav button{
+  width:100%;
+  text-align:left;
+  border:0;
+  background:none;
+  padding:9px 12px;
+  border-radius:8px;
+  font-size:13.5px;
+  font-weight:500;
+  color:var(--mu);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  white-space:nowrap;
+}
+.side-nav button:hover{background:var(--surface-alt);color:var(--tx)}
+.side-nav button.on{background:var(--navy);color:#fff}
+.side-foot{padding:12px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:6px}
+.acc-btn{
+  width:100%;
+  text-align:left;
+  border:0;
+  background:none;
+  padding:8px 10px;
+  border-radius:8px;
+}
+.acc-btn:hover{background:var(--surface-alt)}
+.acc-btn b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-btn small{font-size:11.5px;color:var(--mu)}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  height:60px;
+  padding:0 24px;
+  background:var(--surface);
+  border-bottom:1px solid var(--bd);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.crumb{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+.crumb .org{color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb .sep{color:var(--bd)}
+.crumb .ttl{font-family:var(--font-display);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content{flex:1;padding:24px;max-width:1280px;width:100%;margin:0 auto}
+.foot{padding:16px 24px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;max-width:1280px;width:100%;margin:0 auto}
+
+.mob-btn{display:none;border:1px solid var(--bd);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:13px;flex-shrink:0}
+.drawer-bg{display:none;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:40}
+.drawer-bg.open{display:flex}
+@media(max-width:959px){
+  .sidebar{display:none}
+  .drawer-bg .sidebar{display:flex;position:relative;height:100%;z-index:41;max-width:85vw}
+  .mob-btn{display:inline-flex;align-items:center;gap:6px}
+  .topbar{padding:0 14px;height:56px}
+  .content{padding:14px}
+  .crumb .org,.crumb .sep{display:none}
+}
+
+/* Buttons */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:var(--navy);
+  color:#fff;
+  border:0;
+  border-radius:8px;
+  padding:9px 16px;
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.btn:hover{opacity:.92}
+.btn.full{width:100%;padding:11px 16px}
+.btn.alt{background:var(--surface);color:var(--tx);border:1px solid var(--bd)}
+.btn.alt:hover{background:var(--surface-alt)}
+.btn.del{background:var(--surface);color:var(--bad);border:1px solid rgba(220,38,38,.35)}
+.btn.del-solid{background:var(--bad);color:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Dashboard & Panels */
+.panel{background:var(--surface);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.panel-hd{padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.panel-hd h2{margin:0;font-size:15px;font-weight:700}
+.panel-hd p{margin:2px 0 0;font-size:12px;color:var(--mu)}
+.panel-bd{padding:20px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+@media(max-width:960px){.kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px}.kpi{padding:14px}}
+.kpi{background:var(--surface);border:1px solid var(--bd);border-radius:12px;padding:18px}
+.kpi .lbl{font-size:12px;color:var(--mu);font-weight:500}
+.kpi .val-row{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:4px}
+.kpi .val{font-family:var(--font-mono);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.kpi .val{font-size:24px}}
+.kpi .sub{font-size:12px;color:var(--mu)}
+
+.dash-2col{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px}
+.dash-equal{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:960px){.dash-2col,.dash-equal{grid-template-columns:1fr;gap:14px}}
+
+/* 14-day Chart */
+.chart-bars{height:180px;display:flex;align-items:flex-end;gap:6px;padding-top:20px}
+.bar-col{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative}
+.bar-pair{width:100%;max-width:26px;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.bar-tot{width:100%;border-radius:3px 3px 0 0;background:var(--navy)}
+.bar-done{width:45%;border-radius:3px 3px 0 0;background:var(--ok)}
+.bar-lbl{margin-top:6px;font-size:10px;color:var(--mu);font-family:var(--font-mono)}
+@media(max-width:600px){.bar-lbl{display:none}}
+.bar-col:hover .bar-tip{display:block}
+.bar-tip{display:none;position:absolute;top:-6px;background:#0f172a;color:#fff;font-size:11px;padding:3px 7px;border-radius:5px;white-space:nowrap;z-index:5;font-family:var(--font-mono)}
+
+/* Proportion bar */
+.prop-bar{height:10px;width:100%;border-radius:999px;background:var(--surface-alt);overflow:hidden;display:flex;margin:14px 0}
+.prop-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px}
+.prop-stats b{display:block;font-family:var(--font-mono);font-size:18px;margin-top:2px}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--bd);font-size:12.5px}
+.dl-row{display:flex;justify-content:space-between}
+.dl-row span{color:var(--mu)}
+.dl-row b{font-family:var(--font-mono)}
+
+/* Tables & Responsive Mobile Cards */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{padding:10px 16px;font-size:12px;font-weight:600;color:var(--mu);background:var(--surface-alt);border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:11px 16px;font-size:13px;border-bottom:1px solid var(--bd);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--surface-alt)}
+.mob-cards{display:none}
+.m-card{padding:14px 16px;border-bottom:1px solid var(--bd)}
+.m-card:last-child{border-bottom:0}
+.m-card.click{cursor:pointer}
+.m-card.click:active,.m-card.click:hover{background:var(--surface-alt)}
+.m-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:13.5px}
+.m-sub{margin-top:5px;font-size:12px;color:var(--mu);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+@media(max-width:767px){
+  .desk-tbl{display:none}
+  .mob-cards{display:block}
+  .panel-hd{padding:14px 16px}
+  .panel-bd{padding:14px 16px}
+}
+
+/* Toolbar */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.search-box{flex:1;min-width:200px;max-width:380px}
+@media(max-width:639px){.search-box{min-width:100%;max-width:none}}
+
+/* Semantic Text States */
+.st-on{color:var(--ok);font-weight:600}
+.st-off{color:var(--bad);font-weight:600}
+.st-warn{color:var(--warn);font-weight:600}
+.st-unk{color:var(--mu);font-weight:500}
+.role-admin{color:#b45309;font-weight:600}
+.role-sup{color:#0369a1;font-weight:600}
+.role-tech{color:#15803d;font-weight:600}
+.role-mem{color:var(--mu);font-weight:600}
+
+/* Alerts & Modals & Photos & A4 Preview */
+.alert{padding:11px 14px;border-radius:9px;font-size:12.5px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.alert.err{background:rgba(220,38,38,.09);border:1px solid rgba(220,38,38,.28);color:var(--bad)}
+.alert.ok{background:rgba(22,163,74,.09);border:1px solid rgba(22,163,74,.28);color:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--surface);border:1px solid var(--bd);border-radius:12px;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:22px}
+.sheet.wide{max-width:860px;padding:0;display:flex;flex-direction:column;background:var(--surface-alt)}
+@media(max-width:639px){
+  .modal{padding:0;align-items:flex-end}
+  .sheet{border-radius:16px 16px 0 0;max-height:92dvh;padding:18px}
+  .sheet.wide{max-height:94dvh;padding:0}
+}
+.sheet-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--bd);margin-bottom:10px}
+.sheet-hd h2{margin:0;font-size:17px}
+.row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.empty{padding:36px 20px;text-align:center;color:var(--mu);font-size:13.5px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.grid-4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid-4,.grid-2{grid-template-columns:1fr}}
+pre.sqlbox{background:#020617;color:#e2e8f0;padding:14px;border-radius:8px;font-family:var(--font-mono);font-size:11.5px;overflow:auto;max-height:220px;margin:10px 0 0}
+
+.photo-card{border:1px solid var(--bd);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.photo-prev{width:100%;height:150px;object-fit:cover;border-radius:6px;border:1px solid var(--bd)}
+.photo-empty{height:110px;border:1px dashed var(--bd);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12px}
+.a4-wrap{flex:1;overflow-y:auto;padding:20px}
+@media(max-width:639px){.a4-wrap{padding:12px}}
+.a4-paper{background:#fff;color:#0f172a;max-width:780px;margin:0 auto;border:1px solid #e2e8f0;border-radius:8px;padding:34px}
+@media(max-width:639px){.a4-paper{padding:18px}}
+.a4-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;margin:14px 0}
+@media(max-width:560px){.a4-meta{grid-template-columns:1fr}}
+
+/* Print */
+#print{display:none}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block;padding:20px;color:#0f172a;background:#fff}
+  #print h1{border-bottom:2px solid #0a2547;padding-bottom:8px;margin:0 0 12px}
+  #print h3{margin:14px 0 2px;color:#0a2547;font-size:13px}
+  #print p{margin:0 0 6px;white-space:pre-wrap;font-size:13px}
+  #print .ph{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  #print .ph img{height:56px;max-width:150px;object-fit:contain}
+  #print .photos-print{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  #print .photos-print div{border:1px solid #cbd5e1;border-radius:6px;padding:8px}
+  #print .photos-print img{width:100%;height:170px;object-fit:cover;border-radius:4px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<script>
+const URL_SB = 'https://fvhddrvzoewqoxknhnmk.supabase.co';
+const KEY = 'sb_publishable_galRM7oc6wGVyNk7aybZKQ_iq07TOyT';
+
+let sb = null;
+let user = null;
+let PROFIL = null;
+let ORG = null;
+let MEMBRES = {}; // Scoped strictly to PROFIL.organisation_id
+let cur = 'dashboard';
+let DATA = { interventions: [], sites: [], equipements: [], techniciens: [], rapports_interventions: [], logs: [] };
+let FILTERS = { search: '', iv: 'all', site: 'all', eq: 'all', queue: 'active', teamTab: 'members', roleFlt: 'all', netVendor: 'all', netStatus: 'all', netSite: 'all' };
+let FLASH = { err: '', ok: '' };
+let PENDING_DELETE_UID = null;
+let MOBILE_MENU = false;
+let NET_BUSY = {};
+let NET_SCANNING = false;
+
+const NET_VENDORS = [
+  { id: 'mikrotik', label: 'MikroTik', type: 'Routeur MikroTik', brand: 'MikroTik', proto: 'tcp', port: 8291, path: '/rest/system/resource', warn: 150 },
+  { id: 'ap_stream', label: 'AP Stream', type: 'Borne AP Stream', brand: 'AP Stream', proto: 'https', port: 443, path: '/', warn: 180 },
+  { id: 'starlink', label: 'Starlink', type: 'Terminal Starlink', brand: 'Starlink', proto: 'https', port: 443, path: '/', warn: 220 },
+  { id: 'ubiquiti', label: 'Ubiquiti', type: 'Équipement Ubiquiti', brand: 'Ubiquiti', proto: 'https', port: 8443, path: '/status', warn: 180 },
+  { id: 'tp_link', label: 'TP-Link', type: 'Équipement TP-Link', brand: 'TP-Link', proto: 'https', port: 8043, path: '/api/v2/info', warn: 180 },
+  { id: 'cambium', label: 'Cambium', type: 'Radio Cambium', brand: 'Cambium Networks', proto: 'https', port: 443, path: '/', warn: 180 },
+  { id: 'switch', label: 'Switch', type: 'Switch réseau', brand: 'Switch managé', proto: 'tcp', port: 22, path: '/', warn: 120 },
+  { id: 'camera_ip', label: 'Caméra IP', type: 'Caméra IP', brand: 'ONVIF / RTSP', proto: 'rtsp', port: 554, path: '/onvif/device_service', warn: 200 },
+  { id: 'autre', label: 'Autre', type: 'Équipement réseau', brand: '', proto: 'tcp', port: 443, path: '/', warn: 180 }
+];
+const NET_VMAP = Object.fromEntries(NET_VENDORS.map((v) => [v.id, v]));
+
+function detectVendor(eq) {
+  const hay = [eq.marque, eq.type, eq.modele, eq.identifiant_equipement].filter(Boolean).join(' ').toLowerCase();
+  if (/mikrotik|routerboard|rb\d|ccr|crs|hap|lhgg|sxt/i.test(hay)) return 'mikrotik';
+  if (/ap\s*stream|apstream/i.test(hay)) return 'ap_stream';
+  if (/starlink|spacex|dishy/i.test(hay)) return 'starlink';
+  if (/ubiquiti|unifi|uisp|ubnt|nanostation|rocket|litebeam|powerbeam|edge/i.test(hay)) return 'ubiquiti';
+  if (/tp-?link|omada|eap\d|cpe\d|pharos|jetstream/i.test(hay)) return 'tp_link';
+  if (/cambium|cnmaestro|epmp|pmp\d|cnwave/i.test(hay)) return 'cambium';
+  if (/cam[eé]ra|onvif|rtsp|hikvision|dahua|axis|uniview|reolink|nvr|cctv/i.test(hay)) return 'camera_ip';
+  if (/switch|commutateur|poe|cisco|aruba|netgear/i.test(hay)) return 'switch';
+  return 'autre';
+}
+function loadNetCfgMap(orgId) {
+  try { return JSON.parse(localStorage.getItem('maintenia_net_supervision_' + orgId) || '{}') || {}; } catch (e) { return {}; }
+}
+function saveNetCfgMap(orgId, map) {
+  try { localStorage.setItem('maintenia_net_supervision_' + orgId, JSON.stringify(map)); } catch (e) {}
+}
+function getNodeCfg(eq, map) {
+  if (map && map[eq.id]) return map[eq.id];
+  const v = detectVendor(eq), p = NET_VMAP[v] || NET_VMAP.autre;
+  return {
+    equipementId: eq.id, vendor: v, protocol: p.proto, port: p.port, probePath: p.path, latencyWarnMs: p.warn,
+    lastStatus: eq.etat_connexion === 'online' ? 'online' : eq.etat_connexion === 'offline' ? 'offline' : 'inconnu',
+    lastLatencyMs: null, lastError: null, lastCheckedAt: null, history: []
+  };
+}
+function isPrivateLanHost(raw) {
+  const h = String(raw || '').trim().replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase();
+  if (!h) return false;
+  if (h === 'localhost' || h.endsWith('.local')) return true;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return false;
+  const a = Number(m[1]), b = Number(m[2]);
+  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+const APP_LOGO_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' fill='none'><g stroke-linecap='round' stroke-linejoin='round' stroke-width='2'><path d='M48 80 L24 98' stroke='%230a2547'/><path d='M48 98 L34 98 L22 82 M34 98 L26 112' stroke='%23e8730c'/><circle cx='24' cy='98' r='3.4' fill='%230a2547'/><circle cx='34' cy='98' r='2.8' fill='%23e8730c'/><circle cx='22' cy='82' r='3.4' fill='%23e8730c'/><circle cx='26' cy='112' r='3.4' fill='%23e8730c'/><path d='M192 80 L216 98' stroke='%230a2547'/><path d='M192 98 L206 98 L218 82 M206 98 L214 112' stroke='%23e8730c'/><circle cx='216' cy='98' r='3.4' fill='%230a2547'/><circle cx='206' cy='98' r='2.8' fill='%23e8730c'/><circle cx='218' cy='82' r='3.4' fill='%23e8730c'/><circle cx='214' cy='112' r='3.4' fill='%23e8730c'/></g><path d='M48 170 L48 58 C48 28 84 26 100 54 L120 92 L140 54 C156 26 192 28 192 58 L192 170 C192 174 189 176 185 176 L169 176 C165 176 162 174 162 170 L162 98 L144 126 C133 142 107 142 96 126 L78 98 L78 170 C78 174 75 176 71 176 L55 176 C51 176 48 174 48 170 Z' fill='%23ffffff' stroke='%230a2547' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/><g stroke='%230a2547' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M62 122 L62 76 C62 52 84 48 98 68 L119 102'/><path d='M96 125 C110 139 130 134 143 114 L176 62 C182 54 188 53 192 56'/><path d='M177 175 L177 88 C177 74 170 68 162 74'/><path d='M48 122 Q60 122 63 126'/><path d='M192 122 Q180 122 177 126'/></g><g stroke-linecap='round' stroke-linejoin='round' stroke-width='2'><path d='M56 80 L56 48 M63 64 L63 48' stroke='%230a2547'/><circle cx='56' cy='48' r='2.6' fill='%230a2547'/><circle cx='63' cy='48' r='2.6' fill='%230a2547'/><path d='M184 80 L184 48 M177 64 L177 48' stroke='%230a2547'/><circle cx='184' cy='48' r='2.6' fill='%230a2547'/><circle cx='177' cy='48' r='2.6' fill='%230a2547'/><path d='M84 72 L96 92 L105 92' stroke='%23e8730c'/><circle cx='105' cy='92' r='2.8' fill='%23e8730c'/><path d='M156 72 L143 94 L134 110' stroke='%230a2547'/><circle cx='134' cy='110' r='3' fill='%230a2547'/><path d='M56 176 L56 154 L66 144' stroke='%23e8730c'/><circle cx='66' cy='144' r='3' fill='%23e8730c'/><path d='M67 176 L67 158 L59 150 L59 134' stroke='%230a2547'/><circle cx='59' cy='134' r='2.6' fill='%230a2547'/><path d='M184 176 L184 154 L174 144' stroke='%23e8730c'/><circle cx='174' cy='144' r='3' fill='%23e8730c'/><path d='M173 176 L173 158 L181 150 L181 134' stroke='%230a2547'/><circle cx='181' cy='134' r='2.6' fill='%230a2547'/></g></svg>";
+
+let CFG = {
+  nom_organisation: 'MAINTENIA',
+  logo: '',
+  couleur: '#0a2547',
+  contact: '',
+  email_rapports: '',
+  background_url: '',
+  mode_affichage: 'system',
+  font_family: 'Plus Jakarta Sans',
+  font_size: 'normal',
+  font_weight: 'normal',
+  copyright: '© MAINTENIA — Tous droits réservés.'
+};
+const CFG0 = { ...CFG };
+
+let IS_OWNER = false;
+let OWNER_PENDING = 0;
+
+const BUILT_IN_BGS = [
+  { id: 'datacenter', label: 'Salle serveurs & fibre', url: '/assets/backgrounds/datacenter.jpg' },
+  { id: 'tower', label: 'Pylône télécom', url: '/assets/backgrounds/tower.jpg' },
+  { id: 'control', label: 'Centre d’opérations', url: '/assets/backgrounds/control.jpg' },
+  { id: 'solar', label: 'Station relais solaire', url: '/assets/backgrounds/solar.jpg' }
+];
+
+function getCompanyLogo() {
+  return CFG.logo && CFG.logo !== APP_LOGO_SVG ? CFG.logo : '';
+}
+function loadLocalEmail(orgId) {
+  try { return localStorage.getItem('maintenia_report_email_' + orgId) || ''; } catch (e) { return ''; }
+}
+function saveLocalEmail(orgId, em) {
+  try { em.trim() ? localStorage.setItem('maintenia_report_email_' + orgId, em.trim()) : localStorage.removeItem('maintenia_report_email_' + orgId); } catch (e) {}
+}
+function loadLocalVisualPrefs(orgId) {
+  try { return JSON.parse(localStorage.getItem('maintenia_visual_prefs_' + orgId) || '{}') || {}; } catch (e) { return {}; }
+}
+function saveLocalVisualPrefs(orgId, prefs) {
+  try { localStorage.setItem('maintenia_visual_prefs_' + orgId, JSON.stringify(prefs)); } catch (e) {}
+}
+function loadLocalExtras(orgId) {
+  try { return JSON.parse(localStorage.getItem('maintenia_report_extras_' + orgId) || '{}') || {}; } catch (e) { return {}; }
+}
+function saveLocalExtras(orgId, id, ex) {
+  try { const all = loadLocalExtras(orgId); all[id] = { ...(all[id] || {}), ...ex }; localStorage.setItem('maintenia_report_extras_' + orgId, JSON.stringify(all)); } catch (e) {}
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+const fmtFull = (d) => d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+function isOverdue(iv) {
+  if (!iv || !iv.date_prevue || iv.statut === 'terminee' || iv.statut === 'annulee') return false;
+  const t = new Date(iv.date_prevue).getTime();
+  return !Number.isNaN(t) && t < Date.now();
+}
+function fmtDuration(start, end) {
+  if (!start || !end) return '';
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (Number.isNaN(ms) || ms <= 0) return '';
+  const m = Math.round(ms / 60000);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+}
+
+const ST = ['planifiee', 'en_cours', 'terminee', 'annulee'];
+const TY = ['installation', 'maintenance', 'depannage'];
+const PR = ['basse', 'normale', 'haute', 'urgente'];
+
+const ROLES_DISPO = [
+  { val: 'admin', label: 'Administrateur' },
+  { val: 'superviseur', label: 'Superviseur' },
+  { val: 'technicien', label: 'Technicien' },
+  { val: 'membre', label: 'Membre (Lecture seule)' }
+];
+
+const PERMS = {
+  admin: new Set([
+    'dashboard:view','supervision:view','supervision:probe','interventions:create','interventions:edit','interventions:delete',
+    'sites:create','sites:edit','sites:delete','equipements:create','equipements:edit','equipements:delete','equipements:quick_state',
+    'techniciens:create','techniciens:edit','techniciens:delete','rapports:create','rapports:edit','rapports:delete','rapports:print',
+    'export:csv','users:view','users:create','users:manage_roles','users:delete','audit:view','org:invite_code','org:delete','settings:edit'
+  ]),
+  superviseur: new Set([
+    'dashboard:view','supervision:view','supervision:probe','interventions:create','interventions:edit','interventions:delete',
+    'sites:create','sites:edit','equipements:create','equipements:edit','equipements:quick_state',
+    'techniciens:create','techniciens:edit','rapports:create','rapports:edit','rapports:print',
+    'export:csv','users:view','audit:view'
+  ]),
+  technicien: new Set([
+    'dashboard:view','supervision:view','supervision:probe','interventions:create','interventions:edit','equipements:quick_state',
+    'rapports:create','rapports:edit','rapports:print','export:csv'
+  ]),
+  membre: new Set(['dashboard:view','supervision:view','rapports:print','export:csv']),
+  revoque: new Set([])
+};
+
+function normRole(r) {
+  const s = String(r || 'membre').trim().toLowerCase();
+  if (s === 'admin' || s === 'administrateur') return 'admin';
+  if (s === 'superviseur') return 'superviseur';
+  if (s === 'technicien') return 'technicien';
+  if (s === 'revoque' || s === 'revoked') return 'revoque';
+  return 'membre';
+}
+
+function userRole() { return normRole(PROFIL && PROFIL.role); }
+function can(perm) { return PERMS[userRole()] ? PERMS[userRole()].has(perm) : false; }
+function assertPerm(perm) {
+  if (!can(perm)) throw new Error('Action non autorisée pour votre rôle (' + roleLabel(userRole()) + ').');
+}
+
+function roleLabel(r) {
+  const n = normRole(r);
+  if (n === 'admin') return 'Administrateur';
+  if (n === 'superviseur') return 'Superviseur';
+  if (n === 'technicien') return 'Technicien';
+  if (n === 'revoque') return 'Accès révoqué';
+  return 'Membre';
+}
+
+function roleSpan(r) {
+  const n = normRole(r);
+  const cls = n === 'admin' ? 'role-admin' : n === 'superviseur' ? 'role-sup' : n === 'technicien' ? 'role-tech' : 'role-mem';
+  return '<span class="' + cls + '">' + esc(roleLabel(n)) + '</span>';
+}
+
+const TB = {
+  interventions: {
+    n: 'Interventions',
+    t: (r) => r.titre,
+    f: [
+      ['titre', 'Titre'],
+      ['description', 'Description', 'area'],
+      ['type', 'Type', 'sel', TY],
+      ['statut', 'Statut', 'sel', ST],
+      ['priorite', 'Priorité', 'sel', PR],
+      ['site_id', 'Site', 'ref', 'sites'],
+      ['equipement_id', 'Équipement', 'ref', 'equipements'],
+      ['technicien_id', 'Technicien', 'ref', 'techniciens'],
+      ['date_prevue', 'Date prévue', 'datetime-local'],
+      ['date_debut', 'Début réel', 'datetime-local'],
+      ['date_fin', 'Fin réelle', 'datetime-local']
+    ]
+  },
+  sites: {
+    n: 'Sites',
+    t: (r) => r.nom,
+    f: [
+      ['nom', 'Nom du site'],
+      ['client', 'Client'],
+      ['adresse', 'Adresse'],
+      ['latitude', 'Latitude (GPS)', 'number'],
+      ['longitude', 'Longitude (GPS)', 'number']
+    ]
+  },
+  equipements: {
+    n: 'Équipements',
+    t: (r) => [r.type, r.modele].filter(Boolean).join(' ') || 'Équipement',
+    f: [
+      ['type', 'Type'],
+      ['identifiant_equipement', 'Identifiant / Code équipement'],
+      ['marque', 'Marque'],
+      ['modele', 'Modèle'],
+      ['numero_serie', 'N° de série'],
+      ['adresse_ip', 'Adresse IP / Host'],
+      ['etat_connexion', 'État de liaison', 'sel', ['online', 'offline', 'inconnu']],
+      ['site_id', 'Site', 'ref', 'sites']
+    ]
+  },
+  techniciens: {
+    n: 'Techniciens',
+    t: (r) => r.nom,
+    f: [
+      ['nom', 'Nom complet'],
+      ['telephone', 'Téléphone', 'tel'],
+      ['specialite', 'Spécialité']
+    ]
+  },
+  rapports_interventions: {
+    n: 'Rapports',
+    t: (r) => r.resume || 'Rapport technique',
+    f: [
+      ['intervention_id', 'Intervention', 'ref', 'interventions'],
+      ['resume', 'Résumé'],
+      ['actions_realisees', 'Actions réalisées', 'area'],
+      ['materiel_utilise', 'Matériel utilisé', 'area'],
+      ['resultat', 'Résultat', 'area']
+    ]
+  }
+};
+
+function applyCfg() {
+  const root = document.documentElement;
+  root.style.setProperty('--navy', CFG.couleur || '#0a2547');
+  const fonts = {
+    'Plus Jakarta Sans': "'Plus Jakarta Sans',system-ui,sans-serif",
+    Poppins: "'Poppins',system-ui,sans-serif",
+    'Nunito Sans': "'Nunito Sans',system-ui,sans-serif"
+  };
+  root.style.setProperty('--font-display', fonts[CFG.font_family] || fonts['Plus Jakarta Sans']);
+  root.style.fontSize = CFG.font_size === 'small' ? '14px' : CFG.font_size === 'large' ? '17px' : '16px';
+  const hasBg = Boolean(CFG.background_url && CFG.background_url.trim());
+  root.style.setProperty('--bg-image', hasBg ? `url(${JSON.stringify(CFG.background_url)})` : 'none');
+  document.body.classList.toggle('has-bg', hasBg);
+  let theme = CFG.mode_affichage === 'dark' ? 'dark' : 'light';
+  if (CFG.mode_affichage === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    theme = 'dark';
+  }
+  document.body.dataset.theme = theme;
+  document.title = (ORG && ORG.nom) || CFG.nom_organisation || 'Maintenia';
+}
+
+async function loadCfg() {
+  Object.assign(CFG, CFG0);
+  if (ORG && ORG.nom) CFG.nom_organisation = ORG.nom;
+  if (PROFIL && PROFIL.organisation_id) {
+    CFG.email_rapports = loadLocalEmail(PROFIL.organisation_id);
+    const vp = loadLocalVisualPrefs(PROFIL.organisation_id);
+    if (vp.background_url) CFG.background_url = vp.background_url;
+    if (vp.font_size) CFG.font_size = vp.font_size;
+  }
+  applyCfg();
+  if (!sb || !user || !PROFIL || !PROFIL.organisation_id) return;
+  try {
+    const { data } = await sb.from('parametres_entreprise').select('*').eq('organisation_id', PROFIL.organisation_id).maybeSingle();
+    if (data) {
+      Object.keys(CFG0).forEach((k) => {
+        if (k === 'logo') {
+          if (data.logo && data.logo !== APP_LOGO_SVG) CFG.logo = data.logo;
+          return;
+        }
+        if (data[k] != null && data[k] !== '') CFG[k] = data[k];
+      });
+    }
+    applyCfg();
+  } catch (e) {}
+}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo-maintenia.svg" />
+    <title>Maintenia — Gestion de Maintenance</title>
+    <meta name="description" content="Plateforme de gestion de maintenance, interventions, sites, équipements et contrôle d'accès par rôles." />
+    <meta property="og:title" content="Maintenia — Gestion de Maintenance" />
+    <meta property="og:description" content="Plateforme de gestion de maintenance, interventions, sites, équipements et contrôle d'accès par rôles." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+function nomAuteur(uid) {
+  if (!uid) return '';
+  if (MEMBRES[uid]) return MEMBRES[uid].nom_complet || MEMBRES[uid].email;
+  if (uid === (user && user.id)) return (PROFIL && PROFIL.nom_complet) || 'Moi';
+  return 'Membre';
+}
+
+async function logAction(action, tableCible, elementId, elementTitre) {
+  if (!user || !PROFIL || !PROFIL.organisation_id) return;
+  try {
+    await sb.from('journal_activite').insert({
+      organisation_id: PROFIL.organisation_id,
+      user_id: user.id,
+      auteur_nom: PROFIL.nom_complet || user.email,
+      action,
+      table_cible: tableCible,
+      element_id: elementId ? String(elementId) : null,
+      element_titre: elementTitre || '(sans titre)'
+    });
+  } catch (e) {}
+}
+
+function computeSiteState(siteId, allEq) {
+  const linked = (allEq || []).filter((x) => x.site_id != null && String(x.site_id) === String(siteId));
+  if (!linked.length) return { state: 'inconnu', label: 'Aucun équipement lié' };
+  const onC = linked.filter((x) => (x.etat_connexion || 'inconnu') === 'online').length;
+  const offC = linked.filter((x) => (x.etat_connexion || 'inconnu') === 'offline').length;
+  const names = linked.map((x) => x.identifiant_equipement || [x.type, x.modele].filter(Boolean).join(' ') || 'Équipement').slice(0, 3).join(', ');
+  const suffix = names ? ` (${names})` : '';
+  if (offC === linked.length) return { state: 'offline', label: `${linked.length} lié(s) · Tous offline${suffix}` };
+  if (onC === linked.length) return { state: 'online', label: `${linked.length} lié(s) · Tous online${suffix}` };
+  if (onC > 0 || offC > 0) return { state: 'partiel', label: `${linked.length} lié(s) · ${onC} online / ${offC} offline${suffix}` };
+  return { state: 'inconnu', label: `${linked.length} équipement(s) lié(s)${suffix}` };
+}
+
+function stateHtml(state) {
+  if (state === 'online') return '<span class="st-on">● Online</span>';
+  if (state === 'offline') return '<span class="st-off">● Offline</span>';
+  if (state === 'partiel') return '<span class="st-warn">◐ Partiel</span>';
+  return '<span class="st-unk">○ Inconnu</span>';
+}
+
+function filterOrgRows(list) {
+  const orgId = PROFIL && PROFIL.organisation_id;
+  return (list || []).filter((r) => !('organisation_id' in r) || !r.organisation_id || r.organisation_id === orgId);
+}
+
+async function boot() {
+  if (!sb) {
+    sb = supabase.createClient(URL_SB, KEY);
+    sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') window._recov = true; });
+  }
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { user = null; PROFIL = null; ORG = null; MEMBRES = {}; return renderLogin(); }
+  user = data.session.user;
+  PROFIL = null; ORG = null; MEMBRES = {};
+
+  try {
+    const { data: p } = await sb.from('profils_utilisateurs').select('*').eq('id', user.id).maybeSingle();
+    if (p) {
+      PROFIL = p;
+      if (normRole(p.role) === 'revoque') return renderRevoked();
+      if (p.organisation_id) {
+        const [{ data: org }, { data: list }] = await Promise.all([
+          sb.from('organisations').select('*').eq('id', p.organisation_id).maybeSingle(),
+          sb.from('profils_utilisateurs').select('*').eq('organisation_id', p.organisation_id).neq('role', 'revoque').order('nom_complet', { ascending: true })
+        ]);
+        if (org) { ORG = org; if (org.nom) CFG.nom_organisation = org.nom; }
+        // Double filtre strict côté client par organisation_id
+        (list || []).filter((m) => m.organisation_id === p.organisation_id && normRole(m.role) !== 'revoque').forEach((m) => { MEMBRES[m.id] = m; });
+      }
+    }
+  } catch (e) {}
+
+  if (!PROFIL || !PROFIL.organisation_id) {
+    let pd = null;
+    try { pd = JSON.parse(localStorage.getItem('maintenia_pending') || 'null'); } catch (e) {}
+    if (pd && pd.em === user.email && pd.mode === 'join' && pd.code) {
+      try { await finalizeProfile(pd); return boot(); } catch (e) { return renderOnboarding(e.message); }
+    }
+    return renderOnboarding();
+  }
+
+  refreshOwnerStatus();
+  await loadCfg();
+  await refreshData();
+  renderApp();
+  if (window._recov) { window._recov = false; openAccountModal(); }
+}
+
+async function getBearer() {
+  const { data } = await sb.auth.getSession();
+  return data.session?.access_token || '';
+}
+async function refreshOwnerStatus() {
+  if (location.protocol === 'file:') return { isOwner: false, pendingCount: 0, requests: [] };
+  try {
+    const token = await getBearer();
+    const res = await fetch(location.origin + '/api/org-requests/status', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return { isOwner: false, pendingCount: 0, requests: [] };
+    const st = await res.json();
+    IS_OWNER = Boolean(st.isOwner);
+    OWNER_PENDING = Number(st.pendingCount || 0);
+    return st;
+  } catch (e) {
+    return { isOwner: false, pendingCount: 0, requests: [] };
+  }
+}
+
+async function refreshData() {
+  if (!PROFIL || !PROFIL.organisation_id) return;
+  const orgId = PROFIL.organisation_id;
+  const [iv, s, e, t, r, lg, mem] = await Promise.all([
+    sb.from('interventions').select('*, sites(nom)').order('created_at', { ascending: false }),
+    sb.from('sites').select('*').order('created_at', { ascending: false }),
+    sb.from('equipements').select('*').order('created_at', { ascending: false }),
+    sb.from('techniciens').select('*').order('created_at', { ascending: false }),
+    sb.from('rapports_interventions').select('*').order('created_at', { ascending: false }),
+    sb.from('journal_activite').select('*').eq('organisation_id', orgId).order('created_at', { ascending: false }).limit(50),
+    sb.from('profils_utilisateurs').select('*').eq('organisation_id', orgId).neq('role', 'revoque').order('nom_complet', { ascending: true })
+  ]);
+  const exRap = loadLocalExtras(orgId);
+  DATA.interventions = filterOrgRows(iv.data);
+  DATA.sites = filterOrgRows(s.data);
+  DATA.equipements = filterOrgRows(e.data);
+  DATA.techniciens = filterOrgRows(t.data);
+  DATA.rapports_interventions = filterOrgRows(r.data).map((row) => {
+    const ex = exRap[row.id];
+    return ex ? { ...row, photo_avant: row.photo_avant || ex.photo_avant || null, photo_apres: row.photo_apres || ex.photo_apres || null, email_destinataire: row.email_destinataire || ex.email_destinataire || null } : row;
+  });
+  DATA.logs = (lg.data || []).filter((x) => !x.organisation_id || x.organisation_id === orgId);
+  MEMBRES = {};
+  (mem.data || []).filter((m) => m.organisation_id === orgId && normRole(m.role) !== 'revoque').forEach((m) => { MEMBRES[m.id] = m; });
+}
+
+function renderRevoked() {
+  applyCfg();
+  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+    <div class="panel" style="max-width:420px;width:100%;padding:28px">
+      <h2 style="margin:0 0 8px;color:var(--bad)">Accès révoqué</h2>
+      <p style="margin:0 0 18px;color:var(--mu)">Le compte <b>${esc(user.email)}</b> a été retiré de l'entreprise par un administrateur.</p>
+      <button class="btn full" id="rv_out">Se déconnecter</button>
+    </div>
+  </div>`;
+  $('#rv_out').onclick = async () => { await sb.auth.signOut(); boot(); };
+}
+
+function renderLogin(mode = 'login', msg = '', info = '') {
+  applyCfg();
+  const isL = mode === 'login', isJ = mode === 'join';
+  $('#app').innerHTML = `<div class="auth-wrap">
+    <aside class="auth-side">
+      <div>
+        <div class="side-brand" style="border:0;padding:0;height:auto">
+          <img src="${APP_LOGO_SVG}" alt="Maintenia">
+          <span style="color:#fff;font-size:18px">Maintenia</span>
+        </div>
+        <h1>Supervision technique et contrôle d'accès multi-entreprises.</h1>
+        <p>Pilotez vos interventions, la disponibilité de vos sites et vos rapports techniques dans un espace cloisonné par entreprise et sécurisé par rôles.</p>
+      </div>
+      <div class="auth-feats">
+        <div><b>Isolation par entreprise</b><span>Chaque organisation dispose de ses propres membres, sites, équipements et journaux.</span></div>
+        <div><b>Contrôle par rôles</b><span>Administrateur, Superviseur, Technicien et Membre avec permissions vérifiées.</span></div>
+      </div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-box">
+        <div class="seg">
+          <button type="button" class="${isL ? 'on' : ''}" data-am="login">Connexion</button>
+          <button type="button" class="${isJ ? 'on' : ''}" data-am="join">Code d'invitation</button>
+          <button type="button" class="${mode === 'account' ? 'on' : ''}" data-am="account">Créer un compte</button>
+        </div>
+        <h2 class="fd" style="margin:0 0 4px">${isL ? 'Accéder à votre espace' : isJ ? 'Rejoindre une équipe' : 'Ouvrir un compte personnel'}</h2>
+        <p style="margin:0 0 16px;color:var(--mu);font-size:13px">${isL ? 'Connectez-vous avec vos identifiants.' : isJ ? 'Saisissez le code fourni par votre administrateur.' : 'Une fois connecté, vous pourrez rejoindre une entreprise ou soumettre une demande de création au propriétaire.'}</p>
+        ${!isL ? `<label>Nom complet</label><input id="a_nom" placeholder="Jean Mukendi">` : ''}
+        ${isJ ? `<label>Code d'invitation</label><input id="a_code" style="text-transform:uppercase" placeholder="A1B2C3">` : ''}
+        <label>Adresse e-mail</label><input id="a_em" type="email" autocomplete="username" placeholder="nom@entreprise.com">
+        <label>Mot de passe</label><input id="a_pw" type="password" autocomplete="${isL ? 'current-password' : 'new-password'}" placeholder="••••••••">
+        ${msg ? `<div class="alert err" style="margin-top:12px">${esc(msg)}</div>` : ''}
+        ${info ? `<div class="alert ok" style="margin-top:12px">${esc(info)}</div>` : ''}
+        <div class="row"><button class="btn full" id="a_go">${isL ? 'Se connecter' : isJ ? 'Rejoindre l’entreprise' : 'Créer mon compte'}</button></div>
+        ${isL ? `<p style="text-align:right;margin-top:12px"><a href="#" id="a_fg" style="font-size:12.5px;color:var(--mu)">Mot de passe oublié ?</a></p>` : ''}
+      </div>
+    </main>
+  </div>`;
+  document.querySelectorAll('[data-am]').forEach((b) => b.onclick = () => renderLogin(b.dataset.am));
+  if ($('#a_fg')) $('#a_fg').onclick = async (e) => {
+    e.preventDefault();
+    const em = $('#a_em').value.trim();
+    if (!em) return renderLogin('login', 'Saisissez votre e-mail puis cliquez sur « Mot de passe oublié ».');
+    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+    error ? renderLogin('login', error.message) : renderLogin('login', '', 'Lien de réinitialisation envoyé à ' + em + '.');
+  };
+  $('#a_go').onclick = async () => {
+    const em = $('#a_em').value.trim(), pw = $('#a_pw').value;
+    if (isL) {
+      if (!em || !pw) return renderLogin('login', 'Renseignez e-mail et mot de passe.');
+      const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+      return error ? renderLogin('login', 'Connexion refusée : ' + error.message) : boot();
+    }
+    const nom = $('#a_nom').value.trim();
+    const code = isJ ? $('#a_code').value.trim().toUpperCase() : '';
+    if (!nom || !em || (isJ && !code)) return renderLogin(mode, 'Remplissez tous les champs requis.');
+    if (pw.length < 6) return renderLogin(mode, 'Mot de passe de 6 caractères minimum.');
+    const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { nom_complet: nom } } });
+    if (error) return renderLogin(mode, error.message);
+    if (isJ) {
+      const pd = { mode: 'join', nom, code, em };
+      if (!data.session) {
+        localStorage.setItem('maintenia_pending', JSON.stringify(pd));
+        return renderLogin('login', '', 'Compte créé. Confirmez votre e-mail puis connectez-vous.');
+      }
+      try { await finalizeProfile(pd); return boot(); } catch (e) { localStorage.setItem('maintenia_pending', JSON.stringify(pd)); return renderOnboarding(e.message); }
+    }
+    if (!data.session) {
+      return renderLogin('login', '', 'Compte créé. Confirmez votre e-mail puis connectez-vous pour rejoindre ou demander la création d’une entreprise.');
+    }
+    boot();
+  };
+}
+
+async function finalizeProfile(pd) {
+  if (pd.mode !== 'join' || !pd.code) return;
+  const r = await sb.rpc('rejoindre_entreprise', { p_code: pd.code, p_nom_complet: pd.nom });
+  if (r.error) throw new Error(r.error.message);
+  localStorage.removeItem('maintenia_pending');
+}
+
+async function renderOnboarding(msg = '', info = '', activeMode = 'join') {
+  applyCfg();
+  const st = await refreshOwnerStatus();
+  let ownerReqs = [];
+  if (st.isOwner && location.protocol !== 'file:') {
+    try {
+      const tok = await getBearer();
+      const res = await fetch(location.origin + '/api/owner/org-requests', { headers: { Authorization: 'Bearer ' + tok } });
+      if (res.ok) { ownerReqs = (await res.json()).requests || []; }
+    } catch (e) {}
+  }
+  const pendCount = ownerReqs.filter((r) => r.status === 'pending').length;
+
+  $('#app').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+    <div class="panel" style="max-width:540px;width:100%;padding:28px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px">
+        <div>
+          <h2 style="margin:0 0 4px">Accès à une entreprise</h2>
+          <p style="margin:0;color:var(--mu);font-size:13px">${esc(user.email)}${st.isOwner ? ' · <b style="color:var(--warn)">Propriétaire</b>' : ''}</p>
+        </div>
+        <button class="btn alt sm" id="o_out">Déconnexion</button>
+      </div>
+      <div class="seg">
+        <button type="button" class="${activeMode === 'join' ? 'on' : ''}" data-om="join">Rejoindre par code</button>
+        <button type="button" class="${activeMode === 'create' ? 'on' : ''}" data-om="create">Créer mon entreprise</button>
+        ${st.isOwner ? `<button type="button" class="${activeMode === 'owner' ? 'on' : ''}" data-om="owner">Autorisations (${pendCount})</button>` : ''}
+      </div>
+      ${activeMode !== 'owner' ? `
+        <label>Nom complet</label><input id="o_nom" value="${esc(user.user_metadata?.nom_complet || '')}">
+        ${activeMode === 'join' ? `<label>Code d'invitation</label><input id="o_code" style="text-transform:uppercase" placeholder="EX : A1B2C3">` : `
+          <label>Nom de l'entreprise</label><input id="o_org" placeholder="Ex : Groupe Énergie Nord">
+          ${!st.isOwner ? `<label>Secteur / Ville (optionnel)</label><input id="o_sec"><label>Motif pour le propriétaire (optionnel)</label><textarea id="o_just" rows="2"></textarea>` : ''}
+        `}
+        ${msg ? `<div class="alert err" style="margin-top:12px">${esc(msg)}</div>` : ''}
+        ${info ? `<div class="alert ok" style="margin-top:12px">${esc(info)}</div>` : ''}
+        <div class="row"><button class="btn full" id="o_go">${activeMode === 'join' ? 'Rejoindre l’entreprise' : st.isOwner ? 'Créer et ouvrir mon entreprise' : 'Envoyer la demande au propriétaire'}</button></div>
+        ${activeMode === 'create' && st.requests.length ? `<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)">
+          <b style="font-size:12px">Vos demandes</b>
+          ${st.requests.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);font-size:12.5px">
+            <div><b>${esc(r.orgName)}</b><div style="font-size:11px;color:var(--mu)">${esc(fmtFull(r.createdAt))}</div></div>
+            ${r.status === 'approved' ? `<button type="button" class="btn ok sm" data-actreq="${r.id}" data-actorg="${esc(r.orgName)}">Activer</button>` : `<span style="font-size:12px;color:var(--mu)">${esc(r.status === 'pending' ? 'En attente' : r.status === 'rejected' ? 'Refusée' : 'Activée')}</span>`}
+          </div>`).join('')}
+        </div>` : ''}
+      ` : `
+        <div>${ownerReqs.length ? ownerReqs.map((r) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:12.5px">
+          <div><b>${esc(r.orgName)}</b><div style="font-size:11px;color:var(--mu)">${esc(r.requesterName)} · ${esc(r.requesterEmail)}</div></div>
+          ${r.status === 'pending' ? `<div><button type="button" class="btn ok sm" data-dec="${r.id}:approved">Autoriser</button> <button type="button" class="btn del sm" data-dec="${r.id}:rejected">Refuser</button></div>` : `<span style="font-size:12px;color:var(--mu)">${esc(r.status)}</span>`}
+        </div>`).join('') : `<div class="empty">Aucune demande en attente.</div>`}</div>
+      `}
+    </div>
+  </div>`;
+  document.querySelectorAll('[data-om]').forEach((b) => b.onclick = () => renderOnboarding('', '', b.dataset.om));
+  $('#o_out').onclick = async () => { await sb.auth.signOut(); boot(); };
+  if ($('#o_go')) $('#o_go').onclick = async () => {
+    const nom = $('#o_nom').value.trim();
+    if (!nom) return renderOnboarding('Saisissez votre nom complet.', '', activeMode);
+    if (activeMode === 'join') {
+      const code = $('#o_code').value.trim().toUpperCase();
+      if (!code) return renderOnboarding('Saisissez le code d’invitation.', '', 'join');
+      try { await finalizeProfile({ mode: 'join', nom, code }); boot(); } catch (e) { renderOnboarding(e.message, '', 'join'); }
+      return;
+    }
+    const org = $('#o_org').value.trim();
+    if (!org) return renderOnboarding('Saisissez le nom de l’entreprise.', '', 'create');
+    if (location.protocol === 'file:') return renderOnboarding('Ouvrez Maintenia depuis le serveur web pour soumettre ou valider une création d’entreprise.', '', 'create');
+    try {
+      const tok = await getBearer();
+      const res = await fetch(location.origin + '/api/org-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ orgName: org, requesterName: nom, sector: ($('#o_sec')?.value || '').trim(), justification: ($('#o_just')?.value || '').trim() })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Erreur demande.');
+      if (out.autoApproved) {
+        await fetch(location.origin + '/api/org-requests/' + encodeURIComponent(out.request.id) + '/activate', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+        const rpc = await sb.rpc('creer_entreprise', { p_nom: org, p_nom_complet: nom });
+        if (rpc.error) throw new Error(rpc.error.message);
+        return boot();
+      }
+      renderOnboarding('', 'Demande envoyée au propriétaire pour confirmation.', 'create');
+    } catch (e) { renderOnboarding(e.message, '', 'create'); }
+  };
+  document.querySelectorAll('[data-actreq]').forEach((b) => b.onclick = async () => {
+    try {
+      const tok = await getBearer();
+      const r = await fetch(location.origin + '/api/org-requests/' + encodeURIComponent(b.dataset.actreq) + '/activate', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok) throw new Error((await r.json()).error || 'Non autorisée.');
+      const rpc = await sb.rpc('creer_entreprise', { p_nom: b.dataset.actorg, p_nom_complet: $('#o_nom')?.value.trim() || user.email });
+      if (rpc.error) throw new Error(rpc.error.message);
+      boot();
+    } catch (e) { renderOnboarding(e.message, '', 'create'); }
+  });
+  document.querySelectorAll('[data-dec]').forEach((b) => b.onclick = async () => {
+    const [id, decision] = b.dataset.dec.split(':');
+    try {
+      const tok = await getBearer();
+      await fetch(location.origin + '/api/owner/org-requests/' + encodeURIComponent(id) + '/decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ decision })
+      });
+      renderOnboarding('', decision === 'approved' ? 'Demande confirmée.' : 'Demande refusée.', 'owner');
+    } catch (e) { renderOnboarding(e.message, '', 'owner'); }
+  });
+}
+
+function renderSidebarInner() {
+  const orgTitle = (ORG && ORG.nom) || CFG.nom_organisation || 'Maintenia';
+  const companyLogo = getCompanyLogo();
+  const nav = [
+    ['dashboard', 'Tableau de bord', true],
+    ['supervision', 'Supervision réseau', can('supervision:view')],
+    ['interventions', 'Interventions', true],
+    ['sites', 'Sites', true],
+    ['equipements', 'Équipements', true],
+    ['techniciens', 'Techniciens', true],
+    ['rapports_interventions', 'Rapports', true],
+    ['equipe', can('users:create') ? 'Membres & Rôles' : 'Équipe & Activité', can('users:view') || can('users:create')],
+    ['parametres', 'Paramètres', can('settings:edit')]
+  ].filter((x) => x[2]);
+
+  return `<div class="side-brand"><img src="${companyLogo || APP_LOGO_SVG}" alt=""><span>${esc(orgTitle)}</span></div>
+    <div style="padding:10px 12px 2px"><button type="button" class="btn alt sm" id="open_qsearch" style="width:100%;justify-content:space-between"><span>Recherche globale</span><span class="mono" style="font-size:10.5px;color:var(--mu)">Ctrl+K</span></button></div>
+    <div class="side-nav">${nav.map(([id, lbl]) => `<button type="button" class="${cur === id ? 'on' : ''}" data-nav="${id}">${lbl}</button>`).join('')}</div>
+    <div class="side-foot">
+      <button type="button" class="acc-btn" data-openacc="1">
+        <b>${esc(PROFIL.nom_complet || user.email)}</b>
+        <small>${roleSpan(userRole())} · Mon compte${IS_OWNER && OWNER_PENDING ? ' · ' + OWNER_PENDING + ' demande(s)' : ''}</small>
+      </button>
+      <button type="button" class="btn alt sm" data-logout="1" style="width:100%">Déconnexion</button>
+      <div style="display:flex;align-items:center;gap:6px;padding:4px 6px 0;font-size:11px;color:var(--mu)">
+        <img src="${APP_LOGO_SVG}" alt="" style="height:14px;width:14px;object-fit:contain">
+        <span>Propulsé par Maintenia</span>
+      </div>
+    </div>`;
+}
+
+function renderApp() {
+  applyCfg();
+  const orgTitle = (ORG && ORG.nom) || CFG.nom_organisation || 'Maintenia';
+  const titles = {
+    dashboard: 'Tableau de bord',
+    supervision: 'Supervision réseau',
+    interventions: 'Interventions',
+    sites: 'Sites',
+    equipements: 'Équipements',
+    techniciens: 'Techniciens',
+    rapports_interventions: 'Rapports',
+    equipe: 'Membres & Rôles',
+    parametres: 'Paramètres'
+  };
+
+  let ctaHtml = '';
+  const ctaTable = cur === 'dashboard' ? 'interventions' : cur === 'supervision' ? 'equipements' : TB[cur] ? cur : null;
+  if (ctaTable && can(ctaTable === 'rapports_interventions' ? 'rapports:create' : ctaTable + ':create')) {
+    ctaHtml = `<button type="button" class="btn" id="top_cta">+ Nouveau</button>`;
+  }
+
+  let bodyHtml = '';
+  if (cur === 'dashboard') bodyHtml = buildDashboardHtml();
+  else if (cur === 'supervision') bodyHtml = buildSupervisionHtml();
+  else if (cur === 'equipe') bodyHtml = buildTeamHtml();
+  else if (cur === 'parametres') bodyHtml = buildSettingsHtml();
+  else bodyHtml = buildModuleHtml(cur);
+
+  const flashHtml =
+    (FLASH.err ? `<div class="alert err"><span>${esc(FLASH.err)}</span><button type="button" class="btn alt sm" onclick="FLASH.err='';renderApp()">×</button></div>` : '') +
+    (FLASH.ok ? `<div class="alert ok"><span>${esc(FLASH.ok)}</span><button type="button" class="btn alt sm" onclick="FLASH.ok='';renderApp()">×</button></div>` : '');
+
+  $('#app').innerHTML = `<div class="shell">
+    <aside class="sidebar">${renderSidebarInner()}</aside>
+    <div class="drawer-bg ${MOBILE_MENU ? 'open' : ''}" id="mob_bg"><aside class="sidebar">${renderSidebarInner()}</aside></div>
+    <div class="main-col">
+      <header class="topbar">
+        <div class="crumb">
+          <button type="button" class="mob-btn" id="mob_open">Menu</button>
+          <span class="org">${esc(orgTitle)}</span>
+          <span class="sep">/</span>
+          <span class="ttl">${esc(titles[cur] || 'Tableau de bord')}</span>
+        </div>
+        <div>${ctaHtml}</div>
+      </header>
+      <main class="content">${flashHtml}${bodyHtml}</main>
+      <footer class="foot">
+        <span>${esc(CFG.copyright || '')}</span>
+        <span>Rôle : ${esc(roleLabel(userRole()))} · ${esc(orgTitle)}</span>
+      </footer>
+    </div>
+  </div>`;
+
+  bindAppEvents(ctaTable);
+}
+
+function buildDashboardHtml() {
+  const ivs = DATA.interventions, eqs = DATA.equipements, sites = DATA.sites;
+  const enCours = ivs.filter((i) => i.statut === 'en_cours').length;
+  const plan = ivs.filter((i) => i.statut === 'planifiee').length;
+  const term = ivs.filter((i) => i.statut === 'terminee').length;
+  const open = ivs.filter((i) => i.statut === 'en_cours' || i.statut === 'planifiee');
+  const hot = open.filter((i) => i.priorite === 'urgente' || i.priorite === 'haute').length;
+  const overdueC = open.filter((i) => isOverdue(i)).length;
+  const rate = (enCours + plan + term) > 0 ? Math.round((term / (enCours + plan + term)) * 100) : 0;
+
+  const eqOn = eqs.filter((e) => (e.etat_connexion || 'inconnu') === 'online').length;
+  const eqOff = eqs.filter((e) => (e.etat_connexion || 'inconnu') === 'offline').length;
+  const eqUnk = Math.max(0, eqs.length - eqOn - eqOff);
+
+  // 14-day chart
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let o = 13; o >= 0; o--) {
+    const d = new Date(today); d.setDate(today.getDate() - o);
+    days.push({ key: d.toISOString().slice(0, 10), lbl: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), tot: 0, done: 0 });
+  }
+  const mapD = {}; days.forEach((d, idx) => { mapD[d.key] = idx; });
+  ivs.forEach((iv) => {
+    const raw = iv.created_at || iv.date_prevue; if (!raw) return;
+    const idx = mapD[new Date(raw).toISOString().slice(0, 10)];
+    if (idx !== undefined) { days[idx].tot++; if (iv.statut === 'terminee') days[idx].done++; }
+  });
+  const maxD = Math.max(1, ...days.map((d) => d.tot));
+
+  const rk = { urgente: 0, haute: 1, normale: 2, basse: 3 };
+  let qList = open.slice();
+  if (FILTERS.queue === 'en_cours') qList = qList.filter((i) => i.statut === 'en_cours');
+  if (FILTERS.queue === 'planifiee') qList = qList.filter((i) => i.statut === 'planifiee');
+  if (FILTERS.queue === 'urgente') qList = qList.filter((i) => i.priorite === 'urgente' || i.priorite === 'haute');
+  qList.sort((a, b) => (a.statut === 'en_cours' ? 0 : 1) - (b.statut === 'en_cours' ? 0 : 1) || (rk[a.priorite] ?? 2) - (rk[b.priorite] ?? 2));
+
+  return `
+  <section class="kpi-grid">
+    <div class="kpi"><div class="lbl">En cours</div><div class="val-row"><span class="val">${enCours}</span><span class="sub mono">${open.length} actives</span></div></div>
+    <div class="kpi"><div class="lbl">Planifiées</div><div class="val-row"><span class="val">${plan}</span><span class="sub">File d'attente</span></div></div>
+    <div class="kpi"><div class="lbl">Urgentes & hautes</div><div class="val-row"><span class="val" style="color:var(--bad)">${hot}</span><span class="sub">${overdueC ? overdueC + ' en retard' : 'Priorité critique'}</span></div></div>
+    <div class="kpi"><div class="lbl">Taux de résolution</div><div class="val-row"><span class="val">${rate}%</span><span class="sub mono">${term} terminées</span></div></div>
+  </section>
+
+  <section class="dash-2col">
+    <div class="panel" style="margin:0">
+      <div class="panel-hd"><div><h2>Volume des interventions (14 jours)</h2><p>Créations quotidiennes et part clôturée</p></div></div>
+      <div class="panel-bd">
+        <div class="chart-bars">
+          ${days.map((d, idx) => {
+            const h1 = Math.max(d.tot > 0 ? 10 : 4, Math.round((d.tot / maxD) * 100));
+            const h2 = Math.max(8, Math.round((d.done / maxD) * 100));
+            return `<div class="bar-col">
+              <div class="bar-tip">${d.lbl} : ${d.tot} (${d.done} term.)</div>
+              <div class="bar-pair">
+                <div class="bar-tot" style="height:${h1}%;opacity:${d.tot > 0 ? 1 : .2}"></div>
+                ${d.done > 0 ? `<div class="bar-done" style="height:${h2}%"></div>` : ''}
+              </div>
+              <div class="bar-lbl">${idx % 2 === 0 ? d.lbl : ''}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin:0">
+      <div class="panel-hd"><div><h2>Santé des équipements</h2><p>${eqs.length} équipement(s) supervisé(s)</p></div></div>
+      <div class="panel-bd">
+        <div class="prop-bar">
+          ${eqs.length ? `
+            <div style="width:${(eqOn / eqs.length) * 100}%;background:var(--ok)"></div>
+            <div style="width:${(eqOff / eqs.length) * 100}%;background:var(--bad)"></div>
+            <div style="width:${(eqUnk / eqs.length) * 100}%;background:#94a3b8"></div>
+          ` : ''}
+        </div>
+        <div class="prop-stats">
+          <div><span class="st-on">Online</span><b>${eqOn}</b></div>
+          <div><span class="st-off">Offline</span><b>${eqOff}</b></div>
+          <div><span class="st-unk">Inconnu</span><b>${eqUnk}</b></div>
+        </div>
+        <div class="dl-grid">
+          <div class="dl-row"><span>Sites</span><b>${sites.length}</b></div>
+          <div class="dl-row"><span>Équipements</span><b>${eqs.length}</b></div>
+          <div class="dl-row"><span>Techniciens</span><b>${DATA.techniciens.length}</b></div>
+          <div class="dl-row"><span>Membres</span><b>${Object.keys(MEMBRES).length}</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hd">
+      <div><h2>Interventions à traiter</h2><p>File prioritaire triée par statut actif et urgence</p></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="seg" style="margin:0">
+          ${[['active','Actives'],['en_cours','En cours'],['planifiee','Planifiées'],['urgente','Urgentes']].map(([k, l]) =>
+            `<button type="button" class="${FILTERS.queue === k ? 'on' : ''}" data-qf="${k}">${l}</button>`
+          ).join('')}
+        </div>
+        ${can('export:csv') ? `<button type="button" class="btn alt sm" id="csv_btn">CSV</button>` : ''}
+      </div>
+    </div>
+    <div class="desk-tbl tbl-wrap">
+      ${qList.length ? `<table>
+        <thead><tr><th>Intervention</th><th>Site</th><th>Priorité</th><th>Statut</th><th>Échéance</th><th style="text-align:right">Auteur</th></tr></thead>
+        <tbody>${qList.slice(0, 10).map((r) => `<tr class="click" data-edit="interventions:${r.id}">
+          <td><b>${esc(r.titre || '(sans titre)')}</b></td>
+          <td>${esc(r.sites?.nom || '—')}</td>
+          <td style="text-transform:capitalize;${r.priorite === 'urgente' ? 'color:var(--bad);font-weight:700' : r.priorite === 'haute' ? 'color:var(--warn);font-weight:600' : ''}">${esc(r.priorite || 'normale')}</td>
+          <td>${esc(r.statut || '—')}</td>
+          <td class="mono" style="${isOverdue(r) ? 'color:var(--bad);font-weight:600' : ''}">${esc(fmt(r.date_prevue) || '—')}${isOverdue(r) ? ' · Retard' : ''}</td>
+          <td style="text-align:right;color:var(--mu)">${esc(nomAuteur(r.created_by) || '—')}</td>
+        </tr>`).join('')}</tbody>
+      </table>` : `<div class="empty">Aucune intervention en attente.</div>`}
+    </div>
+    <div class="mob-cards">
+      ${qList.length ? qList.slice(0, 10).map((r) => `<div class="m-card click" data-edit="interventions:${r.id}">
+        <div class="m-top"><b>${esc(r.titre || '(sans titre)')}</b><span style="text-transform:capitalize;font-size:12px;${r.priorite === 'urgente' ? 'color:var(--bad);font-weight:700' : r.priorite === 'haute' ? 'color:var(--warn);font-weight:600' : 'color:var(--mu)'}">${esc(r.priorite || 'normale')}</span></div>
+        <div class="m-sub"><span>${esc(r.sites?.nom || 'Sans site')}</span><span>·</span><span>${esc(r.statut || '—')}</span>${r.date_prevue ? `<span>·</span><span class="mono" style="${isOverdue(r) ? 'color:var(--bad);font-weight:600' : ''}">${esc(fmt(r.date_prevue))}${isOverdue(r) ? ' · Retard' : ''}</span>` : ''}</div>
+      </div>`).join('') : `<div class="empty">Aucune intervention en attente.</div>`}
+    </div>
+  </section>
+
+  <section class="dash-equal">
+    <div class="panel" style="margin:0">
+      <div class="panel-hd"><div><h2>État des sites</h2><p>Disponibilité agrégée par site</p></div><button type="button" class="btn alt sm" data-nav="sites">Voir tout</button></div>
+      <div class="tbl-wrap">
+        ${sites.length ? `<table><tbody>${sites.slice(0, 6).map((si) => {
+          const st = computeSiteState(si.id, eqs);
+          return `<tr class="click" data-nav="sites"><td><b>${esc(si.nom)}</b><div style="font-size:11.5px;color:var(--mu)">${esc(st.label)}</div></td><td style="text-align:right;white-space:nowrap">${stateHtml(st.state)}</td></tr>`;
+        }).join('')}</tbody></table>` : `<div class="empty">Aucun site enregistré.</div>`}
+      </div>
+    </div>
+
+    <div class="panel" style="margin:0">
+      <div class="panel-hd"><div><h2>Journal d'activité</h2><p>Actions de votre entreprise uniquement</p></div></div>
+      <div class="tbl-wrap">
+        ${DATA.logs.length ? `<table><tbody>${DATA.logs.slice(0, 6).map((lg) => `<tr>
+          <td><b>${esc(lg.auteur_nom)}</b> · ${esc(lg.action)}<div style="font-size:11.5px;color:var(--mu)">${esc(lg.table_cible)}${lg.element_titre ? ' · ' + esc(lg.element_titre) : ''}</div></td>
+          <td class="mono" style="text-align:right;font-size:11.5px;color:var(--mu);white-space:nowrap">${esc(fmtFull(lg.created_at))}</td>
+        </tr>`).join('')}</tbody></table>` : `<div class="empty">Aucune action enregistrée.</div>`}
+      </div>
+    </div>
+  </section>`;
+}
+function buildSupervisionHtml() {
+  const orgId = PROFIL.organisation_id;
+  const cfgMap = loadNetCfgMap(orgId);
+  const sMap = {}; DATA.sites.forEach((s) => { sMap[s.id] = s; });
+  const activeIvByEq = {};
+  DATA.interventions.forEach((iv) => {
+    if (iv.equipement_id && (iv.statut === 'en_cours' || iv.statut === 'planifiee') && !activeIvByEq[iv.equipement_id]) {
+      activeIvByEq[iv.equipement_id] = iv;
+    }
+  });
+
+  const nodes = DATA.equipements.map((eq) => {
+    const cfg = getNodeCfg(eq, cfgMap);
+    const st = cfg.lastCheckedAt ? cfg.lastStatus : (eq.etat_connexion === 'online' ? 'online' : eq.etat_connexion === 'offline' ? 'offline' : 'inconnu');
+    return { eq, cfg: { ...cfg, lastStatus: st }, isPriv: isPrivateLanHost(eq.adresse_ip), site: eq.site_id ? sMap[eq.site_id] : null, activeIv: activeIvByEq[eq.id] };
+  });
+
+  const vCounts = {};
+  NET_VENDORS.forEach((v) => { vCounts[v.id] = 0; });
+  nodes.forEach((n) => { vCounts[n.cfg.vendor] = (vCounts[n.cfg.vendor] || 0) + 1; });
+
+  const q = FILTERS.search.trim().toLowerCase();
+  const list = nodes.filter((n) => {
+    if (FILTERS.netVendor !== 'all' && n.cfg.vendor !== FILTERS.netVendor) return false;
+    if (FILTERS.netStatus !== 'all' && n.cfg.lastStatus !== FILTERS.netStatus) return false;
+    if (FILTERS.netSite !== 'all' && String(n.eq.site_id || '') !== FILTERS.netSite) return false;
+    if (!q) return true;
+    return [n.eq.type, n.eq.marque, n.eq.modele, n.eq.identifiant_equipement, n.eq.adresse_ip, n.site?.nom, NET_VMAP[n.cfg.vendor]?.label].filter(Boolean).join(' ').toLowerCase().includes(q);
+  });
+
+  const withIp = nodes.filter((n) => Boolean((n.eq.adresse_ip || '').trim())).length;
+  const onC = nodes.filter((n) => n.cfg.lastStatus === 'online').length;
+  const degC = nodes.filter((n) => n.cfg.lastStatus === 'degrade').length;
+  const offC = nodes.filter((n) => n.cfg.lastStatus === 'offline').length;
+  const lats = nodes.map((n) => n.cfg.lastLatencyMs).filter((v) => typeof v === 'number' && v > 0);
+  const avgLat = lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : null;
+  const impSites = DATA.sites.filter((s) => { const st = computeSiteState(s.id, DATA.equipements).state; return st === 'offline' || st === 'partiel'; }).length;
+
+  const netStatusHtml = (st, lat) => {
+    if (st === 'online') return `<span class="st-on">● Online</span>${lat != null ? ` <span class="mono" style="color:var(--mu)">· ${lat} ms</span>` : ''}`;
+    if (st === 'degrade') return `<span class="st-warn">◐ Dégradé</span>${lat != null ? ` <span class="mono">· ${lat} ms</span>` : ''}`;
+    if (st === 'offline') return `<span class="st-off">● Offline</span>`;
+    if (st === 'private_lan') return `<span class="st-warn">LAN privé</span>`;
+    return `<span class="st-unk">○ Non sondé</span>`;
+  };
+
+  return `
+  <section class="kpi-grid">
+    <div class="kpi"><div class="lbl">Équipements liés</div><div class="val-row"><span class="val">${nodes.length}</span><span class="sub mono">${withIp} avec IP/Host</span></div></div>
+    <div class="kpi"><div class="lbl">En ligne</div><div class="val-row"><span class="val" style="color:var(--ok)">${onC}</span><span class="sub mono">${avgLat != null ? 'Moy. ' + avgLat + ' ms' : 'Latence n/a'}</span></div></div>
+    <div class="kpi"><div class="lbl">Hors ligne & alertes</div><div class="val-row"><span class="val" style="color:var(--bad)">${offC}</span><span class="sub">${degC} dégradé(s)</span></div></div>
+    <div class="kpi"><div class="lbl">Sites impactés</div><div class="val-row"><span class="val">${impSites}</span><span class="sub">sur ${DATA.sites.length} site(s)</span></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hd">
+      <div><h2>Parc supervisé par constructeur</h2><p>MikroTik, AP Stream, Starlink, Ubiquiti, TP-Link, Cambium, Switchs et Caméras IP liés aux Sites & Interventions.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn alt sm" id="net_agent_btn">Sonde LAN / Netwatch</button>
+        ${can('equipements:create') ? `<button type="button" class="btn sm" id="net_add_btn">+ Matériel réseau</button>` : ''}
+      </div>
+    </div>
+    <div class="panel-bd" style="padding:12px 16px">
+      <div style="display:flex;gap:6px;overflow-x:auto">
+        <button type="button" class="btn sm ${FILTERS.netVendor === 'all' ? '' : 'alt'}" data-nv="all">Tous (${nodes.length})</button>
+        ${NET_VENDORS.filter((v) => v.id !== 'autre' || vCounts.autre > 0).map((v) =>
+          `<button type="button" class="btn sm ${FILTERS.netVendor === v.id ? '' : 'alt'}" data-nv="${v.id}">${v.label} (${vCounts[v.id] || 0})</button>`
+        ).join('')}
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="search-box" style="display:flex;gap:8px;flex-wrap:wrap;max-width:560px">
+      <input id="q_search" placeholder="Filtrer (MikroTik, Starlink, IP, site...)" value="${esc(FILTERS.search)}" style="flex:1;min-width:190px">
+      <select id="net_site_f" style="width:auto;min-width:140px"><option value="all">Tous les sites</option>${DATA.sites.map((s) => `<option value="${s.id}" ${FILTERS.netSite === String(s.id) ? 'selected' : ''}>${esc(s.nom)}</option>`).join('')}</select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="seg" style="margin:0">${[['all','Tous'],['online','Online'],['degrade','Dégradés'],['offline','Offline'],['inconnu','Non sondés']].map(([k, l]) => `<button type="button" class="${FILTERS.netStatus === k ? 'on' : ''}" data-ns="${k}">${l}</button>`).join('')}</div>
+      ${can('supervision:probe') ? `<button type="button" class="btn sm" id="net_scan_all" ${NET_SCANNING ? 'disabled' : ''}>${NET_SCANNING ? 'Scan en cours...' : 'Tout scanner'}</button>` : ''}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="desk-tbl tbl-wrap">
+      ${list.length ? `<table>
+        <thead><tr><th>Équipement & Constructeur</th><th>Cible réseau</th><th>Site lié</th><th>État & Latence</th><th>Intervention</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody>${list.map(({ eq, cfg, isPriv, site, activeIv }) => {
+          const ttl = eq.identifiant_equipement || [eq.type, eq.marque, eq.modele].filter(Boolean).join(' ') || 'Équipement';
+          const vp = NET_VMAP[cfg.vendor] || NET_VMAP.autre;
+          const busy = Boolean(NET_BUSY[eq.id]);
+          return `<tr>
+            <td class="click" data-edit="equipements:${eq.id}"><b>${esc(ttl)}</b><div style="font-size:11.5px;color:var(--mu)">${esc(vp.label)}${eq.modele ? ' · ' + esc(eq.modele) : ''}</div></td>
+            <td class="mono"><div>${esc(eq.adresse_ip || '—')}</div><div style="font-size:11px;color:var(--mu)">${esc(cfg.protocol.toUpperCase())} :${cfg.port}${isPriv ? ' · LAN' : eq.adresse_ip ? ' · Public' : ''}</div></td>
+            <td>${esc(site?.nom || '—')}</td>
+            <td><div>${netStatusHtml(cfg.lastStatus, cfg.lastLatencyMs)}</div>${cfg.lastCheckedAt ? `<div class="mono" style="font-size:11px;color:var(--mu)">${esc(fmtFull(cfg.lastCheckedAt))}</div>` : ''}${cfg.lastError ? `<div style="font-size:11px;color:var(--warn);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cfg.lastError)}</div>` : ''}</td>
+            <td>${activeIv ? `<button type="button" class="btn alt sm" data-edit="interventions:${activeIv.id}">Voir ticket</button>` : can('interventions:create') ? `<button type="button" class="btn alt sm" data-netiv="${eq.id}">Créer intervention</button>` : '—'}</td>
+            <td style="text-align:right;white-space:nowrap">
+              ${can('supervision:probe') ? `<button type="button" class="btn sm" data-netprobe="${eq.id}" ${busy ? 'disabled' : ''}>${busy ? '...' : 'Tester'}</button> ` : ''}
+              <button type="button" class="btn alt sm" data-netcfg="${eq.id}">Sonde</button>
+            </td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>` : `<div class="empty">Aucun équipement réseau trouvé.</div>`}
+    </div>
+    <div class="mob-cards">
+      ${list.length ? list.map(({ eq, cfg, isPriv, site, activeIv }) => {
+        const ttl = eq.identifiant_equipement || [eq.type, eq.marque, eq.modele].filter(Boolean).join(' ') || 'Équipement';
+        const vp = NET_VMAP[cfg.vendor] || NET_VMAP.autre;
+        const busy = Boolean(NET_BUSY[eq.id]);
+        return `<div class="m-card">
+          <div class="m-top"><b>${esc(ttl)}</b>${netStatusHtml(cfg.lastStatus, cfg.lastLatencyMs)}</div>
+          <div class="m-sub"><span>${esc(vp.label)}</span><span>·</span><span>${esc(site?.nom || 'Sans site')}</span><span>·</span><span class="mono">${esc(eq.adresse_ip || 'Sans IP')}${eq.adresse_ip ? ' :' + cfg.port : ''}${isPriv ? ' (LAN)' : ''}</span></div>
+          ${cfg.lastError ? `<div style="font-size:11.5px;color:var(--warn);margin-top:4px">${esc(cfg.lastError)}</div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            ${can('supervision:probe') ? `<button type="button" class="btn sm" data-netprobe="${eq.id}" ${busy ? 'disabled' : ''}>${busy ? '...' : 'Tester'}</button>` : ''}
+            <button type="button" class="btn alt sm" data-netcfg="${eq.id}">Sonde</button>
+            ${activeIv ? `<button type="button" class="btn alt sm" data-edit="interventions:${activeIv.id}">Ticket actif</button>` : can('interventions:create') ? `<button type="button" class="btn alt sm" data-netiv="${eq.id}">Intervention</button>` : ''}
+          </div>
+        </div>`;
+      }).join('') : `<div class="empty">Aucun équipement réseau trouvé.</div>`}
+    </div>
+  </div>`;
+}
+
+function buildModuleHtml(table) {
+  const q = FILTERS.search.trim().toLowerCase();
+  const sMap = {}; DATA.sites.forEach((s) => { sMap[s.id] = s; });
+  const tMap = {}; DATA.techniciens.forEach((t) => { tMap[t.id] = t; });
+  const iMap = {}; DATA.interventions.forEach((i) => { iMap[i.id] = i; });
+
+  let filterBar = '';
+  if (table === 'interventions') {
+    filterBar = `<div class="seg" style="margin:0">${[['all','Toutes'],['en_cours','En cours'],['planifiee','Planifiées'],['terminee','Terminées'],['annulee','Annulées']].map(([k, l]) => `<button type="button" class="${FILTERS.iv === k ? 'on' : ''}" data-ivf="${k}">${l}</button>`).join('')}</div>`;
+  } else if (table === 'sites') {
+    filterBar = `<div class="seg" style="margin:0">${[['all','Tous'],['online','Online'],['offline','Offline'],['partiel','Partiel'],['inconnu','Inconnu']].map(([k, l]) => `<button type="button" class="${FILTERS.site === k ? 'on' : ''}" data-sf="${k}">${l}</button>`).join('')}</div>`;
+  } else if (table === 'equipements') {
+    filterBar = `<div class="seg" style="margin:0">${[['all','Tous'],['online','Online'],['offline','Offline'],['inconnu','Inconnu']].map(([k, l]) => `<button type="button" class="${FILTERS.eq === k ? 'on' : ''}" data-ef="${k}">${l}</button>`).join('')}</div>`;
+  }
+
+  let tableBody = '';
+  let mobBody = '';
+  if (table === 'interventions') {
+    const list = DATA.interventions.filter((r) => (FILTERS.iv === 'all' || r.statut === FILTERS.iv) && (!q || [r.titre, r.type, r.statut, r.priorite, sMap[r.site_id]?.nom].filter(Boolean).join(' ').toLowerCase().includes(q)));
+    tableBody = list.length ? `<table><thead><tr><th>Titre</th><th>Type</th><th>Site</th><th>Technicien</th><th>Priorité</th><th>Statut</th><th>Date prévue</th><th style="text-align:right">Auteur</th></tr></thead><tbody>
+      ${list.map((r) => `<tr class="click" data-edit="interventions:${r.id}"><td><b>${esc(r.titre || '(sans titre)')}</b></td><td>${esc(r.type || '—')}</td><td>${esc(sMap[r.site_id]?.nom || r.sites?.nom || '—')}</td><td>${esc(tMap[r.technicien_id]?.nom || '—')}</td><td>${esc(r.priorite || 'normale')}</td><td>${esc(r.statut || '—')}</td><td class="mono" style="${isOverdue(r) ? 'color:var(--bad);font-weight:600' : ''}">${esc(fmt(r.date_prevue) || '—')}${isOverdue(r) ? ' · Retard' : ''}</td><td style="text-align:right;color:var(--mu)">${esc(nomAuteur(r.created_by) || '—')}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="empty">Aucune intervention trouvée.</div>`;
+    mobBody = list.length ? list.map((r) => `<div class="m-card click" data-edit="interventions:${r.id}">
+      <div class="m-top"><b>${esc(r.titre || '(sans titre)')}</b><span style="font-size:12px;color:var(--mu)">${esc(r.priorite || 'normale')}</span></div>
+      <div class="m-sub"><span>${esc(r.type || '—')}</span><span>·</span><span>${esc(sMap[r.site_id]?.nom || r.sites?.nom || 'Sans site')}</span><span>·</span><span>${esc(r.statut || '—')}</span>${isOverdue(r) ? '<span style="color:var(--bad);font-weight:600">· Retard</span>' : ''}</div>
+    </div>`).join('') : `<div class="empty">Aucune intervention trouvée.</div>`;
+  } else if (table === 'sites') {
+    const list = DATA.sites.map((s) => ({ s, h: computeSiteState(s.id, DATA.equipements) }))
+      .filter(({ s, h }) => (FILTERS.site === 'all' || h.state === FILTERS.site) && (!q || [s.nom, s.client, s.adresse].filter(Boolean).join(' ').toLowerCase().includes(q)));
+    tableBody = list.length ? `<table><thead><tr><th>Site</th><th>Client</th><th>Adresse</th><th>État liaison</th><th style="text-align:right">GPS</th></tr></thead><tbody>
+      ${list.map(({ s, h }) => `<tr class="click" data-edit="sites:${s.id}"><td><b>${esc(s.nom)}</b><div style="font-size:11.5px;color:var(--mu)">${esc(h.label)}</div></td><td>${esc(s.client || '—')}</td><td>${esc(s.adresse || '—')}</td><td>${stateHtml(h.state)}</td><td class="mono" style="text-align:right">${s.latitude != null && s.longitude != null ? esc(s.latitude + ', ' + s.longitude) : '—'}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="empty">Aucun site trouvé.</div>`;
+    mobBody = list.length ? list.map(({ s, h }) => `<div class="m-card click" data-edit="sites:${s.id}">
+      <div class="m-top"><b>${esc(s.nom)}</b>${stateHtml(h.state)}</div>
+      <div class="m-sub"><span>${esc(h.label)}</span>${s.client ? `<span>· ${esc(s.client)}</span>` : ''}</div>
+    </div>`).join('') : `<div class="empty">Aucun site trouvé.</div>`;
+  } else if (table === 'equipements') {
+    const list = DATA.equipements.filter((e) => (FILTERS.eq === 'all' || (e.etat_connexion || 'inconnu') === FILTERS.eq) && (!q || [e.type, e.identifiant_equipement, e.marque, e.modele, e.numero_serie, e.adresse_ip, sMap[e.site_id]?.nom].filter(Boolean).join(' ').toLowerCase().includes(q)));
+    tableBody = list.length ? `<table><thead><tr><th>Équipement</th><th>ID / Série</th><th>IP / Host</th><th>Site</th><th>État</th><th style="text-align:right">Actions</th></tr></thead><tbody>
+      ${list.map((e) => {
+        const st = e.etat_connexion || 'inconnu';
+        return `<tr class="click" data-edit="equipements:${e.id}"><td><b>${esc([e.type, e.marque, e.modele].filter(Boolean).join(' ') || 'Équipement')}</b></td><td class="mono">${esc([e.identifiant_equipement, e.numero_serie].filter(Boolean).join(' · ') || '—')}</td><td class="mono">${esc(e.adresse_ip || '—')}</td><td>${esc(sMap[e.site_id]?.nom || '—')}</td><td>${stateHtml(st)}</td>
+        <td style="text-align:right;white-space:nowrap" onclick="event.stopPropagation()">${can('equipements:quick_state') ? `${st !== 'online' ? `<button type="button" class="btn ok sm" data-qeq="${e.id}:online">Online</button> ` : ''}${st !== 'offline' ? `<button type="button" class="btn del-solid sm" data-qeq="${e.id}:offline">Offline</button>` : ''}` : '<span style="color:var(--mu);font-size:12px">Lecture</span>'}</td></tr>`;
+      }).join('')}
+    </tbody></table>` : `<div class="empty">Aucun équipement trouvé.</div>`;
+    mobBody = list.length ? list.map((e) => {
+      const st = e.etat_connexion || 'inconnu';
+      return `<div class="m-card click" data-edit="equipements:${e.id}">
+        <div class="m-top"><b>${esc([e.type, e.marque, e.modele].filter(Boolean).join(' ') || 'Équipement')}</b>${stateHtml(st)}</div>
+        <div class="m-sub"><span class="mono">${esc(e.adresse_ip || e.identifiant_equipement || '—')}</span><span>·</span><span>${esc(sMap[e.site_id]?.nom || 'Sans site')}</span></div>
+        ${can('equipements:quick_state') ? `<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()">${st !== 'online' ? `<button type="button" class="btn ok sm" data-qeq="${e.id}:online">Online</button>` : ''}${st !== 'offline' ? `<button type="button" class="btn del-solid sm" data-qeq="${e.id}:offline">Offline</button>` : ''}</div>` : ''}
+      </div>`;
+    }).join('') : `<div class="empty">Aucun équipement trouvé.</div>`;
+  } else if (table === 'techniciens') {
+    const list = DATA.techniciens.filter((t) => !q || [t.nom, t.specialite, t.telephone].filter(Boolean).join(' ').toLowerCase().includes(q));
+    tableBody = list.length ? `<table><thead><tr><th>Nom</th><th>Spécialité</th><th>Téléphone</th><th style="text-align:right">Auteur</th></tr></thead><tbody>
+      ${list.map((t) => `<tr class="click" data-edit="techniciens:${t.id}"><td><b>${esc(t.nom)}</b></td><td>${esc(t.specialite || '—')}</td><td class="mono">${esc(t.telephone || '—')}</td><td style="text-align:right;color:var(--mu)">${esc(nomAuteur(t.created_by) || '—')}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="empty">Aucun technicien enregistré.</div>`;
+    mobBody = list.length ? list.map((t) => `<div class="m-card click" data-edit="techniciens:${t.id}">
+      <div class="m-top"><b>${esc(t.nom)}</b><span class="mono" style="font-size:12px;color:var(--mu)">${esc(t.telephone || '')}</span></div>
+      <div class="m-sub"><span>${esc(t.specialite || 'Généraliste')}</span></div>
+    </div>`).join('') : `<div class="empty">Aucun technicien enregistré.</div>`;
+  } else if (table === 'rapports_interventions') {
+    const list = DATA.rapports_interventions.filter((r) => !q || [r.resume, r.actions_realisees, iMap[r.intervention_id]?.titre].filter(Boolean).join(' ').toLowerCase().includes(q));
+    tableBody = list.length ? `<table><thead><tr><th>Résumé</th><th>Intervention</th><th>Photos</th><th>Date</th><th>Rédacteur</th><th style="text-align:right">Export</th></tr></thead><tbody>
+      ${list.map((r) => {
+        const pc = (r.photo_avant ? 1 : 0) + (r.photo_apres ? 1 : 0);
+        return `<tr class="click" data-edit="rapports_interventions:${r.id}"><td><b>${esc(r.resume || 'Rapport')}</b></td><td>${esc(iMap[r.intervention_id]?.titre || '—')}</td><td class="mono">${pc ? pc + '/2' : '—'}</td><td class="mono">${esc(fmt(r.created_at))}</td><td>${esc(nomAuteur(r.created_by) || '—')}</td><td style="text-align:right" onclick="event.stopPropagation()">${can('rapports:print') ? `<button type="button" class="btn alt sm" data-print="${r.id}">Aperçu PDF</button>` : ''}</td></tr>`;
+      }).join('')}
+    </tbody></table>` : `<div class="empty">Aucun rapport d'intervention.</div>`;
+    mobBody = list.length ? list.map((r) => {
+      const pc = (r.photo_avant ? 1 : 0) + (r.photo_apres ? 1 : 0);
+      return `<div class="m-card click" data-edit="rapports_interventions:${r.id}">
+        <div class="m-top"><b>${esc(r.resume || 'Rapport')}</b>${can('rapports:print') ? `<button type="button" class="btn alt sm" data-print="${r.id}" onclick="event.stopPropagation()">Aperçu PDF</button>` : ''}</div>
+        <div class="m-sub"><span>${esc(iMap[r.intervention_id]?.titre || 'Sans intervention')}</span><span>·</span><span class="mono">${esc(fmt(r.created_at))}</span>${pc ? `<span>· ${pc} photo${pc > 1 ? 's' : ''}</span>` : ''}</div>
+      </div>`;
+    }).join('') : `<div class="empty">Aucun rapport d'intervention.</div>`;
+  }
+
+  return `<div class="toolbar">
+    <div class="search-box"><input id="q_search" placeholder="Rechercher (nom, identifiant, IP, site)..." value="${esc(FILTERS.search)}"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${filterBar}${can('export:csv') ? `<button type="button" class="btn alt sm" id="mod_csv_btn" data-csvtbl="${table}">Export CSV</button>` : ''}</div>
+  </div><div class="panel"><div class="desk-tbl tbl-wrap">${tableBody}</div><div class="mob-cards">${mobBody}</div></div>`;
+}
+
+function buildTeamHtml() {
+  const orgId = PROFIL.organisation_id;
+  const membersList = Object.values(MEMBRES).filter((m) => m.organisation_id === orgId && normRole(m.role) !== 'revoque');
+  const q = FILTERS.search.trim().toLowerCase();
+  const filtered = membersList.filter((m) => (FILTERS.roleFlt === 'all' || normRole(m.role) === FILTERS.roleFlt) && (!q || [m.nom_complet, m.email, m.role].filter(Boolean).join(' ').toLowerCase().includes(q)));
+
+  const header = `<div class="panel">
+    <div class="panel-hd">
+      <div><h2>Membres, rôles et contrôle d'accès (${membersList.length})</h2><p>Espace strictement isolé pour ${esc(ORG.nom)}</p></div>
+      <div class="seg" style="margin:0">
+        <button type="button" class="${FILTERS.teamTab === 'members' ? 'on' : ''}" data-tt="members">Membres (${membersList.length})</button>
+        <button type="button" class="${FILTERS.teamTab === 'matrix' ? 'on' : ''}" data-tt="matrix">Rôles & Sécurité</button>
+        <button type="button" class="${FILTERS.teamTab === 'audit' ? 'on' : ''}" data-tt="audit">Journal (${DATA.logs.length})</button>
+      </div>
+    </div>
+  </div>`;
+
+  if (FILTERS.teamTab === 'members') {
+    const createBox = can('users:create') ? `<div class="panel">
+      <div class="panel-hd"><div><h2>Ajouter un utilisateur à ${esc(ORG.nom)}</h2><p>L'utilisateur est créé exclusivement dans votre entreprise avec le rôle attribué.</p></div></div>
+      <div class="panel-bd">
+        <div class="grid-4">
+          <div><label style="margin-top:0">Nom complet</label><input id="nu_nom" placeholder="Sarah Kalala"></div>
+          <div><label style="margin-top:0">E-mail</label><input id="nu_email" type="email" placeholder="sarah@entreprise.com"></div>
+          <div><label style="margin-top:0">Mot de passe (6 car. min.)</label><input id="nu_pass" type="password" placeholder="••••••••"></div>
+          <div><label style="margin-top:0">Rôle attribué</label><select id="nu_role">${ROLES_DISPO.map((r) => `<option value="${r.val}" ${r.val === 'technicien' ? 'selected' : ''}>${r.label}</option>`).join('')}</select></div>
+        </div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="nu_go">Créer l'utilisateur</button></div>
+      </div>
+    </div>` : `<div class="alert err" style="color:var(--tx);border-color:var(--bd);background:var(--surface)">Seul un Administrateur peut créer, modifier les rôles ou supprimer des utilisateurs.</div>`;
+
+    const tbl = filtered.length ? `<table>
+      <thead><tr><th>Utilisateur</th><th>E-mail</th><th>Rôle d'accès</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>${filtered.map((m) => {
+        const isSelf = m.id === user.id;
+        const r = normRole(m.role);
+        const roleCtrl = can('users:manage_roles')
+          ? `<select data-changerole="${m.id}" style="width:auto;padding:5px 8px;font-size:12px">${ROLES_DISPO.map((o) => `<option value="${o.val}" ${o.val === r ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`
+          : roleSpan(r);
+        let act = '<span style="color:var(--mu);font-size:12px">' + (isSelf ? 'Compte actif' : '—') + '</span>';
+        if (can('users:delete') && !isSelf) {
+          act = PENDING_DELETE_UID === m.id
+            ? `<button type="button" class="btn del-solid sm" data-confirmdel="${m.id}">Confirmer</button> <button type="button" class="btn alt sm" data-canceldel="1">Annuler</button>`
+            : `<button type="button" class="btn del sm" data-askdel="${m.id}">Supprimer</button>`;
+        }
+        return `<tr><td><b>${esc(m.nom_complet || m.email)}${isSelf ? ' <span style="font-weight:400;color:var(--mu)">(vous)</span>' : ''}</b></td><td class="mono">${esc(m.email || '—')}</td><td>${roleCtrl}</td><td style="text-align:right;white-space:nowrap">${act}</td></tr>`;
+      }).join('')}</tbody>
+    </table>` : `<div class="empty">Aucun membre trouvé dans votre entreprise.</div>`;
+
+    const mobMembers = filtered.length ? filtered.map((m) => {
+      const isSelf = m.id === user.id;
+      const r = normRole(m.role);
+      const roleCtrl = can('users:manage_roles')
+        ? `<select data-changerole="${m.id}" style="width:auto;padding:5px 8px;font-size:12px">${ROLES_DISPO.map((o) => `<option value="${o.val}" ${o.val === r ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`
+        : roleSpan(r);
+      let act = '<span style="color:var(--mu);font-size:12px">' + (isSelf ? 'Compte actif' : '—') + '</span>';
+      if (can('users:delete') && !isSelf) {
+        act = PENDING_DELETE_UID === m.id
+          ? `<button type="button" class="btn del-solid sm" data-confirmdel="${m.id}">Confirmer</button> <button type="button" class="btn alt sm" data-canceldel="1">Annuler</button>`
+          : `<button type="button" class="btn del sm" data-askdel="${m.id}">Supprimer</button>`;
+      }
+      return `<div class="m-card">
+        <div><b>${esc(m.nom_complet || m.email)}${isSelf ? ' <span style="font-weight:400;color:var(--mu)">(vous)</span>' : ''}</b></div>
+        <div class="mono" style="font-size:12px;color:var(--mu);margin:2px 0 8px">${esc(m.email || '—')}</div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">${roleCtrl}<div>${act}</div></div>
+      </div>`;
+    }).join('') : `<div class="empty">Aucun membre trouvé dans votre entreprise.</div>`;
+
+    return header + createBox + `<div class="toolbar">
+      <div class="search-box"><input id="q_search" placeholder="Filtrer les membres..." value="${esc(FILTERS.search)}"></div>
+      <div class="seg" style="margin:0">${[['all','Tous'],['admin','Admin'],['superviseur','Superviseur'],['technicien','Technicien'],['membre','Membre']].map(([k, l]) => `<button type="button" class="${FILTERS.roleFlt === k ? 'on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
+    </div><div class="panel"><div class="desk-tbl tbl-wrap">${tbl}</div><div class="mob-cards">${mobMembers}</div></div>`;
+  }
+
+  if (FILTERS.teamTab === 'matrix') {
+    const inviteHtml = can('org:invite_code') ? `<div class="panel"><div class="panel-bd" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+      <div><b>Code d'invitation de ${esc(ORG.nom)}</b><div style="font-size:12px;color:var(--mu)">Partagez ce code uniquement aux membres de votre entreprise.</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="mono" style="padding:7px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--surface-alt);font-weight:700;letter-spacing:2px">${esc(ORG.code_invitation || '—')}</span>
+        <button type="button" class="btn alt sm" id="cp_code">Copier</button>
+        <button type="button" class="btn sm" id="nw_code">Régénérer</button>
+      </div>
+    </div></div>` : '';
+
+    const rowsM = [
+      ['Consulter le tableau de bord', 'dashboard:view'],
+      ['Créer / modifier des interventions', 'interventions:edit'],
+      ['Supprimer des interventions', 'interventions:delete'],
+      ['Créer / modifier sites & équipements', 'sites:edit'],
+      ['Basculer état Online / Offline', 'equipements:quick_state'],
+      ['Rédiger & imprimer des rapports PDF', 'rapports:create'],
+      ['Consulter membres & journal', 'users:view'],
+      ['Créer des utilisateurs', 'users:create'],
+      ['Modifier les rôles', 'users:manage_roles'],
+      ['Supprimer un utilisateur', 'users:delete'],
+      ['Gérer code d’invitation & apparence', 'settings:edit']
+    ];
+    return header + inviteHtml + `<div class="panel"><div class="panel-hd"><div><h2>Matrice des permissions par rôle</h2></div></div><div class="tbl-wrap"><table>
+      <thead><tr><th>Capacité</th><th>Admin</th><th>Superviseur</th><th>Technicien</th><th>Membre</th></tr></thead>
+      <tbody>${rowsM.map(([lbl, p]) => `<tr><td><b>${lbl}</b></td>${['admin','superviseur','technicien','membre'].map((r) => `<td>${PERMS[r].has(p) ? '<span class="st-on">Autorisé</span>' : '<span style="color:var(--mu)">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></div>
+    ${can('users:create') ? `<div class="panel"><div class="panel-hd"><div><h2>Script SQL Supabase (Isolation RLS & Suppression définitive)</h2><p>À exécuter dans Supabase SQL Editor pour verrouiller également la base côté serveur.</p></div><button type="button" class="btn alt sm" id="cp_sql">Copier SQL</button></div><div class="panel-bd"><pre class="sqlbox" id="sql_txt">${esc(SECURITY_SQL)}</pre></div></div>` : ''}`;
+  }
+
+  return header + `<div class="panel">
+    <div class="desk-tbl tbl-wrap">${DATA.logs.length ? `<table>
+      <thead><tr><th>Auteur</th><th>Action</th><th>Module</th><th>Élément</th><th style="text-align:right">Date</th></tr></thead>
+      <tbody>${DATA.logs.map((lg) => `<tr><td><b>${esc(lg.auteur_nom)}</b></td><td>${esc(lg.action)}</td><td>${esc(lg.table_cible)}</td><td>${esc(lg.element_titre || '—')}</td><td class="mono" style="text-align:right">${esc(fmtFull(lg.created_at))}</td></tr>`).join('')}</tbody>
+    </table>` : `<div class="empty">Aucune action enregistrée.</div>`}</div>
+    <div class="mob-cards">${DATA.logs.length ? DATA.logs.map((lg) => `<div class="m-card">
+      <div class="m-top"><b>${esc(lg.auteur_nom)} · ${esc(lg.action)}</b><span class="mono" style="font-size:11.5px;color:var(--mu)">${esc(fmtFull(lg.created_at))}</span></div>
+      <div class="m-sub"><span>${esc(lg.table_cible)}</span>${lg.element_titre ? `<span>· ${esc(lg.element_titre)}</span>` : ''}</div>
+    </div>`).join('') : `<div class="empty">Aucune action enregistrée.</div>`}</div>
+  </div>`;
+}
+
+function buildSettingsHtml() {
+  if (!can('settings:edit')) return `<div class="panel"><div class="panel-bd">Accès réservé aux administrateurs.</div></div>`;
+  const companyLogo = getCompanyLogo();
+  return `<div class="panel" style="max-width:780px"><div class="panel-hd"><div><h2>Paramètres & Apparence de ${esc(ORG.nom)}</h2><p>Personnalisez votre entreprise, les arrière-plans, les rapports PDF et l'e-mail destinataire.</p></div></div><div class="panel-bd">
+    <div class="grid-2">
+      <div><label style="margin-top:0">Nom de l'organisation</label><input id="sn" value="${esc(CFG.nom_organisation)}"></div>
+      <div><label style="margin-top:0">Couleur principale</label><input id="sco" type="color" value="${esc(CFG.couleur || '#0a2547')}" style="height:40px;padding:3px"></div>
+      <div><label>Mode d'affichage</label><select id="sm"><option value="light" ${CFG.mode_affichage === 'light' ? 'selected' : ''}>Clair</option><option value="dark" ${CFG.mode_affichage === 'dark' ? 'selected' : ''}>Sombre</option><option value="system" ${CFG.mode_affichage === 'system' ? 'selected' : ''}>Système</option></select></div>
+      <div><label>Police</label><select id="sf"><option ${CFG.font_family === 'Plus Jakarta Sans' ? 'selected' : ''}>Plus Jakarta Sans</option><option ${CFG.font_family === 'Poppins' ? 'selected' : ''}>Poppins</option><option ${CFG.font_family === 'Nunito Sans' ? 'selected' : ''}>Nunito Sans</option></select></div>
+      <div><label>Taille du texte</label><select id="sfs"><option value="small" ${CFG.font_size === 'small' ? 'selected' : ''}>Compact (14px)</option><option value="normal" ${(CFG.font_size || 'normal') === 'normal' ? 'selected' : ''}>Standard (16px)</option><option value="large" ${CFG.font_size === 'large' ? 'selected' : ''}>Confort (17px)</option></select></div>
+    </div>
+
+    <label>Image d'arrière-plan de l'application</label>
+    <div class="bg-grid">
+      <button type="button" class="bg-card ${!CFG.background_url ? 'on' : ''}" data-bgpick="">
+        <div class="bg-thumb">Aucun fond</div>
+        <div class="bg-lbl">Neutre</div>
+      </button>
+      ${BUILT_IN_BGS.map((b) => `<button type="button" class="bg-card ${CFG.background_url === b.url ? 'on' : ''}" data-bgpick="${esc(b.url)}">
+        <div class="bg-thumb"><img src="${b.url}" alt="${esc(b.label)}"></div>
+        <div class="bg-lbl">${esc(b.label)}</div>
+      </button>`).join('')}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <input id="bg_up" type="file" accept="image/*" style="width:auto;font-size:12px">
+      ${CFG.background_url ? `<button type="button" class="btn alt sm" id="bg_clr">Retirer l'arrière-plan</button>` : ''}
+    </div>
+
+    <label>E-mail de réception des rapports</label>
+    <input id="sem" type="email" value="${esc(CFG.email_rapports || '')}" placeholder="rapports@entreprise.com">
+    <label>Logo de votre entreprise (optionnel — indépendant du logo Maintenia)</label>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      ${companyLogo ? `<img id="lprev" src="${companyLogo}" style="height:48px;background:#fff;border:1px solid var(--bd);border-radius:6px;padding:4px">` : '<span style="font-size:12px;color:var(--mu)">Aucun logo d’entreprise importé</span>'}
+      <input id="lf" type="file" accept="image/*" style="width:auto">
+      ${companyLogo ? `<button type="button" class="btn alt sm" id="lx">Retirer</button>` : ''}
+    </div>
+    <label>Coordonnées sur les rapports PDF</label><textarea id="sct">${esc(CFG.contact)}</textarea>
+    <label>Copyright</label><input id="scopy" value="${esc(CFG.copyright || '')}">
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ss">Enregistrer</button></div>
+
+    ${can('org:delete') ? `<div class="danger-zone">
+      <h3 class="fd" style="margin:0 0 6px;color:var(--bad);font-size:15px">Supprimer mon entreprise</h3>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--mu)">Cette action supprime définitivement ${esc(ORG.nom)} ainsi que ses interventions, sites, équipements, techniciens, rapports et journaux.</p>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;cursor:pointer;color:var(--tx)">
+        <input type="checkbox" id="del_org_chk" style="width:auto"> J'ai compris que cette suppression est irréversible.
+      </label>
+      <label style="margin-top:0">Saisissez le nom exact : <b>${esc(ORG.nom)}</b></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="del_org_inp" placeholder="${esc(ORG.nom)}" style="flex:1;min-width:200px">
+        <button type="button" class="btn del-solid" id="del_org_go">Supprimer définitivement</button>
+      </div>
+    </div>` : ''}
+  </div></div>`;
+}
+
+function bindAppEvents(ctaTable) {
+  if ($('#mob_open')) $('#mob_open').onclick = () => { MOBILE_MENU = true; renderApp(); };
+  if ($('#mob_bg')) $('#mob_bg').onclick = (e) => { if (e.target === $('#mob_bg')) { MOBILE_MENU = false; renderApp(); } };
+  if ($('#open_qsearch')) $('#open_qsearch').onclick = () => openQuickSearchModal();
+  document.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => { cur = b.dataset.nav; MOBILE_MENU = false; FLASH = { err: '', ok: '' }; renderApp(); });
+  document.querySelectorAll('[data-logout]').forEach((b) => b.onclick = async () => { await sb.auth.signOut(); boot(); });
+  document.querySelectorAll('[data-openacc]').forEach((b) => b.onclick = () => openAccountModal());
+
+  if ($('#top_cta') && ctaTable) $('#top_cta').onclick = () => openRecordModal(ctaTable, {});
+  if ($('#q_search')) {
+    const inp = $('#q_search');
+    inp.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      FILTERS.search = e.target.value;
+      renderApp();
+      const n = $('#q_search');
+      if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+    };
+  }
+  document.querySelectorAll('[data-qf]').forEach((b) => b.onclick = () => { FILTERS.queue = b.dataset.qf; renderApp(); });
+  document.querySelectorAll('[data-ivf]').forEach((b) => b.onclick = () => { FILTERS.iv = b.dataset.ivf; renderApp(); });
+  document.querySelectorAll('[data-sf]').forEach((b) => b.onclick = () => { FILTERS.site = b.dataset.sf; renderApp(); });
+  document.querySelectorAll('[data-ef]').forEach((b) => b.onclick = () => { FILTERS.eq = b.dataset.ef; renderApp(); });
+  document.querySelectorAll('[data-tt]').forEach((b) => b.onclick = () => { FILTERS.teamTab = b.dataset.tt; PENDING_DELETE_UID = null; renderApp(); });
+  document.querySelectorAll('[data-rf]').forEach((b) => b.onclick = () => { FILTERS.roleFlt = b.dataset.rf; renderApp(); });
+
+  document.querySelectorAll('[data-edit]').forEach((el) => el.onclick = () => {
+    const [tbl, id] = el.dataset.edit.split(':');
+    const item = (DATA[tbl] || []).find((x) => String(x.id) === String(id));
+    if (item) openRecordModal(tbl, item);
+  });
+
+  document.querySelectorAll('[data-qeq]').forEach((b) => b.onclick = async (e) => {
+    e.stopPropagation();
+    if (!can('equipements:quick_state')) return;
+    const [id, st] = b.dataset.qeq.split(':');
+    const eq = DATA.equipements.find((x) => String(x.id) === String(id));
+    const { error } = await sb.from('equipements').update({ etat_connexion: st, updated_by: user.id }).eq('id', id);
+    if (error) { FLASH.err = error.message; return renderApp(); }
+    await logAction('État ' + st.toUpperCase(), 'Équipements', id, eq ? [eq.identifiant_equipement, eq.type, eq.modele].filter(Boolean).join(' · ') : 'Équipement');
+    await refreshData(); renderApp();
+  });
+
+  document.querySelectorAll('[data-print]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openReportPreviewModal(b.dataset.print); });
+  if ($('#csv_btn')) $('#csv_btn').onclick = () => exportCsv('interventions');
+  if ($('#mod_csv_btn')) $('#mod_csv_btn').onclick = () => exportCsv($('#mod_csv_btn').dataset.csvtbl);
+
+  // Supervision events
+  document.querySelectorAll('[data-nv]').forEach((b) => b.onclick = () => { FILTERS.netVendor = b.dataset.nv; renderApp(); });
+  document.querySelectorAll('[data-ns]').forEach((b) => b.onclick = () => { FILTERS.netStatus = b.dataset.ns; renderApp(); });
+  if ($('#net_site_f')) $('#net_site_f').onchange = (e) => { FILTERS.netSite = e.target.value; renderApp(); };
+  if ($('#net_add_btn')) $('#net_add_btn').onclick = () => {
+    const vp = NET_VMAP[FILTERS.netVendor === 'all' ? 'mikrotik' : FILTERS.netVendor] || NET_VMAP.mikrotik;
+    openRecordModal('equipements', { type: vp.type, marque: vp.brand, etat_connexion: 'inconnu' });
+  };
+  if ($('#net_agent_btn')) $('#net_agent_btn').onclick = () => openNetAgentModal();
+  if ($('#net_scan_all')) $('#net_scan_all').onclick = () => scanAllNodesHtml();
+  document.querySelectorAll('[data-netprobe]').forEach((b) => b.onclick = () => probeSingleNodeHtml(b.dataset.netprobe));
+  document.querySelectorAll('[data-netcfg]').forEach((b) => b.onclick = () => openProbeCfgModal(b.dataset.netcfg));
+  document.querySelectorAll('[data-netiv]').forEach((b) => b.onclick = () => {
+    const eq = DATA.equipements.find((x) => String(x.id) === String(b.dataset.netiv));
+    if (!eq) return;
+    const cfg = getNodeCfg(eq, loadNetCfgMap(PROFIL.organisation_id));
+    const vp = NET_VMAP[cfg.vendor] || NET_VMAP.autre;
+    const lbl = eq.identifiant_equipement || [eq.type, eq.marque, eq.modele].filter(Boolean).join(' ') || 'Équipement';
+    const isOff = cfg.lastStatus === 'offline';
+    openRecordModal('interventions', {
+      titre: isOff ? `[Supervision] Panne ${vp.label} — ${lbl}` : `Maintenance ${vp.label} — ${lbl}`,
+      type: 'depannage',
+      statut: 'planifiee',
+      priorite: isOff ? 'urgente' : cfg.lastStatus === 'degrade' ? 'haute' : 'normale',
+      site_id: eq.site_id || '',
+      equipement_id: eq.id,
+      description: `Équipement : ${lbl}\nCible : ${eq.adresse_ip || '—'} (${cfg.protocol.toUpperCase()} :${cfg.port})\nÉtat : ${cfg.lastStatus}${cfg.lastError ? '\nDiagnostic : ' + cfg.lastError : ''}`
+    });
+  });
+
+  // Team actions
+  if ($('#nu_go')) $('#nu_go').onclick = async () => {
+    FLASH = { err: '', ok: '' };
+    try {
+      assertPerm('users:create');
+      const nom = $('#nu_nom').value.trim(), em = $('#nu_email').value.trim().toLowerCase(), pw = $('#nu_pass').value, rl = $('#nu_role').value;
+      if (!em || !pw) throw new Error('Renseignez e-mail et mot de passe.');
+      if (pw.length < 6) throw new Error('Mot de passe de 6 caractères minimum.');
+      const tempSb = supabase.createClient(URL_SB, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data, error } = await tempSb.auth.signUp({ email: em, password: pw, options: { data: { nom_complet: nom || em, role: rl, organisation_id: PROFIL.organisation_id } } });
+      if (error) throw new Error(error.message);
+      if (data?.user?.id) {
+        const { error: pe } = await sb.from('profils_utilisateurs').upsert({ id: data.user.id, organisation_id: PROFIL.organisation_id, nom_complet: nom || em, email: em, role: rl });
+        if (pe) throw new Error(pe.message);
+      }
+      await logAction(`Création utilisateur (${rl})`, 'Utilisateurs', data?.user?.id, `${nom || em} (${em})`);
+      FLASH.ok = `Utilisateur ${em} créé avec le rôle ${roleLabel(rl)}.`;
+      await refreshData(); renderApp();
+    } catch (e) { FLASH.err = e.message; renderApp(); }
+  };
+
+  document.querySelectorAll('[data-changerole]').forEach((sel) => sel.onchange = async () => {
+    FLASH = { err: '', ok: '' };
+    try {
+      assertPerm('users:manage_roles');
+      const uid = sel.dataset.changerole, nextR = sel.value;
+      const target = MEMBRES[uid];
+      if (!target || target.organisation_id !== PROFIL.organisation_id) throw new Error('Utilisateur hors entreprise.');
+      if (uid === user.id && nextR !== 'admin') {
+        const admins = Object.values(MEMBRES).filter((m) => normRole(m.role) === 'admin').length;
+        if (admins <= 1) throw new Error('Impossible de rétrograder le dernier administrateur.');
+      }
+      const { data, error } = await sb.from('profils_utilisateurs').update({ role: nextR }).eq('id', uid).eq('organisation_id', PROFIL.organisation_id).select('id');
+      if (error) throw new Error(error.message);
+      if (!data || !data.length) throw new Error('Modification refusée par la base.');
+      await logAction(`Rôle modifié → ${nextR}`, 'Utilisateurs', uid, target.nom_complet || target.email);
+      FLASH.ok = `Rôle mis à jour pour ${target.nom_complet || target.email}.`;
+      await refreshData(); renderApp();
+    } catch (e) { FLASH.err = e.message; renderApp(); }
+  });
+
+  document.querySelectorAll('[data-askdel]').forEach((b) => b.onclick = () => { PENDING_DELETE_UID = b.dataset.askdel; renderApp(); });
+  document.querySelectorAll('[data-canceldel]').forEach((b) => b.onclick = () => { PENDING_DELETE_UID = null; renderApp(); });
+  document.querySelectorAll('[data-confirmdel]').forEach((b) => b.onclick = async () => {
+    FLASH = { err: '', ok: '' };
+    try {
+      assertPerm('users:delete');
+      const uid = b.dataset.confirmdel;
+      if (uid === user.id) throw new Error('Vous ne pouvez pas supprimer votre propre compte.');
+      const target = MEMBRES[uid];
+      if (!target || target.organisation_id !== PROFIL.organisation_id) throw new Error('Utilisateur introuvable dans votre entreprise.');
+
+      let doneMode = '';
+      const rpc = await sb.rpc('supprimer_utilisateur', { p_user_id: uid });
+      if (!rpc.error) doneMode = 'deleted';
+      else {
+        const del = await sb.from('profils_utilisateurs').delete().eq('id', uid).eq('organisation_id', PROFIL.organisation_id).select('id');
+        if (!del.error && del.data && del.data.length) doneMode = 'deleted';
+        else {
+          const rev = await sb.from('profils_utilisateurs').update({ organisation_id: null, role: 'revoque' }).eq('id', uid).eq('organisation_id', PROFIL.organisation_id).select('id');
+          if (!rev.error && rev.data && rev.data.length) doneMode = 'revoked';
+          else throw new Error(del.error?.message || rev.error?.message || 'Suppression bloquée : exécutez le script SQL dans Rôles & Sécurité.');
+        }
+      }
+      PENDING_DELETE_UID = null;
+      await logAction(doneMode === 'deleted' ? 'Suppression utilisateur' : 'Révocation utilisateur', 'Utilisateurs', uid, `${target.nom_complet || ''} (${target.email || ''})`);
+      FLASH.ok = doneMode === 'deleted' ? `Utilisateur ${target.nom_complet || target.email} supprimé.` : `Accès de ${target.nom_complet || target.email} révoqué.`;
+      await refreshData(); renderApp();
+    } catch (e) { FLASH.err = e.message; renderApp(); }
+  });
+
+  if ($('#cp_code')) $('#cp_code').onclick = async () => { try { await navigator.clipboard.writeText(ORG.code_invitation); FLASH.ok = 'Code copié.'; renderApp(); } catch (e) {} };
+  if ($('#nw_code')) $('#nw_code').onclick = async () => {
+    const { data, error } = await sb.rpc('regenerer_code_invitation');
+    if (error) { FLASH.err = error.message; return renderApp(); }
+    ORG.code_invitation = data; FLASH.ok = 'Nouveau code généré.'; renderApp();
+  };
+  if ($('#cp_sql')) $('#cp_sql').onclick = async () => { try { await navigator.clipboard.writeText(SECURITY_SQL); FLASH.ok = 'Script SQL copié.'; renderApp(); } catch (e) {} };
+
+  // Settings actions
+  document.querySelectorAll('[data-bgpick]').forEach((b) => b.onclick = () => { CFG.background_url = b.dataset.bgpick; renderApp(); });
+  if ($('#bg_clr')) $('#bg_clr').onclick = () => { CFG.background_url = ''; renderApp(); };
+  if ($('#bg_up')) $('#bg_up').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, 1600 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        CFG.background_url = c.toDataURL('image/jpeg', 0.8); renderApp();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  if ($('#lx')) $('#lx').onclick = () => { CFG.logo = ''; renderApp(); };
+  if ($('#lf')) $('#lf').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, 500 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        CFG.logo = c.toDataURL('image/jpeg', 0.82); renderApp();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  if ($('#ss')) $('#ss').onclick = async () => {
+    FLASH = { err: '', ok: '' };
+    try {
+      assertPerm('settings:edit');
+      const o = {
+        nom_organisation: $('#sn').value.trim() || 'MAINTENIA',
+        logo: getCompanyLogo(),
+        couleur: $('#sco').value,
+        mode_affichage: $('#sm').value,
+        font_family: $('#sf').value,
+        font_size: $('#sfs')?.value || 'normal',
+        background_url: CFG.background_url || '',
+        contact: $('#sct').value.trim(),
+        email_rapports: ($('#sem')?.value || '').trim(),
+        copyright: $('#scopy').value.trim()
+      };
+      saveLocalEmail(PROFIL.organisation_id, o.email_rapports);
+      saveLocalVisualPrefs(PROFIL.organisation_id, { background_url: o.background_url, font_size: o.font_size });
+      let { error } = await sb.from('parametres_entreprise').upsert({ organisation_id: PROFIL.organisation_id, ...o, updated_at: new Date().toISOString() });
+      if (error && /email_rapports|background_url|font_size|font_weight|schema cache|column/i.test(error.message || '')) {
+        const { email_rapports: _ig, background_url: _bg, font_size: _fs, ...compat } = o;
+        ({ error } = await sb.from('parametres_entreprise').upsert({ organisation_id: PROFIL.organisation_id, ...compat, updated_at: new Date().toISOString() }));
+      }
+      if (error) throw new Error(error.message);
+      if (ORG && o.nom_organisation !== ORG.nom) {
+        await sb.from('organisations').update({ nom: o.nom_organisation }).eq('id', ORG.id);
+        ORG.nom = o.nom_organisation;
+      }
+      Object.assign(CFG, o); FLASH.ok = 'Paramètres enregistrés.'; renderApp();
+    } catch (e) { FLASH.err = e.message; renderApp(); }
+  };
+  if ($('#del_org_go')) $('#del_org_go').onclick = async () => {
+    FLASH = { err: '', ok: '' };
+    try {
+      assertPerm('org:delete');
+      if (!$('#del_org_chk')?.checked) throw new Error('Cochez la confirmation d’irréversibilité.');
+      if (($('#del_org_inp')?.value || '').trim() !== ORG.nom) throw new Error(`Saisissez exactement « ${ORG.nom} ».`);
+      const rpc = await sb.rpc('supprimer_entreprise', { p_organisation_id: ORG.id });
+      if (rpc.error) {
+        const tables = ['journal_activite','rapports_interventions','interventions','equipements','techniciens','sites','parametres_entreprise'];
+        for (const t of tables) await sb.from(t).delete().eq('organisation_id', ORG.id);
+        await sb.from('profils_utilisateurs').update({ organisation_id: null, role: 'membre' }).eq('organisation_id', ORG.id).neq('id', user.id);
+        await sb.from('profils_utilisateurs').update({ organisation_id: null }).eq('id', user.id).eq('organisation_id', ORG.id);
+        const orgDel = await sb.from('organisations').delete().eq('id', ORG.id);
+        if (orgDel.error) throw new Error('Déployez la fonction SQL « supprimer_entreprise » dans Rôles & Sécurité.');
+      }
+      try {
+        localStorage.removeItem('maintenia_report_email_' + ORG.id);
+        localStorage.removeItem('maintenia_report_extras_' + ORG.id);
+        localStorage.removeItem('maintenia_visual_prefs_' + ORG.id);
+        localStorage.removeItem('maintenia_net_supervision_' + ORG.id);
+      } catch (e) {}
+      cur = 'dashboard';
+      await boot();
+    } catch (e) { FLASH.err = e.message; renderApp(); }
+  };
+}
+function compressPhotoInput(file, cb, onErr) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const sc = Math.min(1, 1000 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.78));
+    };
+    im.onerror = () => onErr && onErr('Image invalide.');
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+
+function openRecordModal(table, r) {
+  const T = TB[table], isEdit = Boolean(r.id);
+  const permPrefix = table === 'rapports_interventions' ? 'rapports' : table;
+  const canSave = can(permPrefix + (isEdit ? ':edit' : ':create'));
+  const canDel = isEdit && can(permPrefix + ':delete');
+
+  let photoAv = r.photo_avant || '';
+  let photoAp = r.photo_apres || '';
+
+  const lab = (t, x) => t === 'interventions' ? x.titre : t === 'equipements' ? [x.type, x.modele].join(' ') : x.nom;
+  const inp = (f) => {
+    const [k, l, t, o] = f, v = r[k] ?? '', dis = canSave ? '' : 'disabled';
+    if (t === 'area') return `<textarea name="${k}" ${dis}>${esc(v)}</textarea>`;
+    if (t === 'sel') return `<select name="${k}" ${dis}>${o.map((x) => `<option ${x === v || (!v && x === 'normale') ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+    if (t === 'ref') return `<select name="${k}" ${dis}><option value="">—</option>${(DATA[o] || []).map((x) => `<option value="${x.id}" ${String(x.id) === String(v) ? 'selected' : ''}>${esc(lab(o, x))}</option>`).join('')}</select>`;
+    if (t === 'datetime-local') return `<input type="datetime-local" name="${k}" ${dis} value="${v ? new Date(new Date(v) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''}">`;
+    return `<input name="${k}" type="${t || 'text'}" ${t === 'number' ? 'step="any"' : ''} ${dis} value="${esc(v)}">`;
+  };
+
+  const rapExtraHtml = table === 'rapports_interventions' ? `
+    <label>E-mail destinataire du rapport</label>
+    <input id="m_dest" type="email" ${canSave ? '' : 'disabled'} value="${esc(r.email_destinataire || CFG.email_rapports || '')}" placeholder="client@entreprise.com">
+    <label>Photos avant / après intervention (incluses dans l'aperçu PDF)</label>
+    <div class="grid-2" style="margin-top:6px">
+      <div class="photo-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600">
+          <span>Avant intervention</span>
+          ${canSave ? `<button type="button" class="btn alt sm" id="clr_av" ${photoAv ? '' : 'style="display:none"'}>Retirer</button>` : ''}
+        </div>
+        <div id="box_av">${photoAv ? `<img src="${photoAv}" class="photo-prev">` : `<div class="photo-empty">Aucune photo avant</div>`}</div>
+        ${canSave ? `<input type="file" id="inp_av" accept="image/*" capture="environment" style="font-size:12px;padding:6px">` : ''}
+      </div>
+      <div class="photo-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600">
+          <span>Après intervention</span>
+          ${canSave ? `<button type="button" class="btn alt sm" id="clr_ap" ${photoAp ? '' : 'style="display:none"'}>Retirer</button>` : ''}
+        </div>
+        <div id="box_ap">${photoAp ? `<img src="${photoAp}" class="photo-prev">` : `<div class="photo-empty">Aucune photo après</div>`}</div>
+        ${canSave ? `<input type="file" id="inp_ap" accept="image/*" capture="environment" style="font-size:12px;padding:6px">` : ''}
+      </div>
+    </div>` : '';
+
+  const durHtml = table === 'interventions' && r.date_debut && r.date_fin && fmtDuration(r.date_debut, r.date_fin)
+    ? `<div style="font-size:12px;color:var(--mu);margin-top:8px">Durée calculée : <b class="mono">${esc(fmtDuration(r.date_debut, r.date_fin))}</b></div>` : '';
+  const hasGps = table === 'sites' && r.latitude != null && r.longitude != null && r.latitude !== '' && r.longitude !== '' && Number.isFinite(Number(r.latitude)) && Number.isFinite(Number(r.longitude));
+  const mapHtml = hasGps ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(Number(r.latitude)))}&mlon=${encodeURIComponent(String(Number(r.longitude)))}#map=16/${encodeURIComponent(String(Number(r.latitude)))}/${encodeURIComponent(String(Number(r.longitude)))}" target="_blank" rel="noopener noreferrer" class="btn alt sm">Voir sur la carte</a>` : '';
+
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet">
+    <div class="sheet-hd">
+      <div><h2>${isEdit ? (canSave ? 'Modifier' : 'Consulter') : 'Nouveau'} · ${T.n}</h2>${isEdit && r.created_by ? `<small style="color:var(--mu)">Créé par ${esc(nomAuteur(r.created_by))}</small>` : ''}</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        ${table === 'interventions' && isEdit && can('rapports:create') ? `<button type="button" class="btn alt sm" id="m_mkrep">Rédiger rapport</button>` : ''}
+        ${table === 'rapports_interventions' && isEdit && can('rapports:print') ? `<button type="button" class="btn alt sm" id="m_prev">Aperçu PDF</button>` : ''}
+        <button type="button" class="btn alt sm" id="m_x">×</button>
+      </div>
+    </div>
+    <form id="m_f">${T.f.map((f) => `<label>${f[1]}</label>${inp(f)}`).join('')}</form>
+    ${durHtml}
+    ${rapExtraHtml}
+    ${table === 'sites' ? `<div class="row">${canSave ? `<button type="button" class="btn alt sm" id="m_gps">Utiliser ma position GPS</button>` : ''}${mapHtml}</div>` : ''}
+    <div id="m_err" style="color:var(--bad);font-size:12.5px;margin-top:10px"></div>
+    <div class="row" style="justify-content:space-between">
+      <div id="m_delzone">${canDel ? `<button type="button" class="btn del sm" id="m_del">Supprimer</button>` : ''}</div>
+      <div style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn alt" id="m_c">Fermer</button>${canSave ? `<button type="button" class="btn" id="m_s">Enregistrer</button>` : ''}</div>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('#m_x').onclick = () => m.remove();
+  m.querySelector('#m_c').onclick = () => m.remove();
+  if (m.querySelector('#m_mkrep')) m.querySelector('#m_mkrep').onclick = () => { m.remove(); openRecordModal('rapports_interventions', { intervention_id: r.id }); };
+  if (m.querySelector('#m_prev')) m.querySelector('#m_prev').onclick = () => { m.remove(); openReportPreviewModal(r.id); };
+
+  if (m.querySelector('#inp_av')) m.querySelector('#inp_av').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    compressPhotoInput(f, (url) => { photoAv = url; m.querySelector('#box_av').innerHTML = `<img src="${url}" class="photo-prev">`; if (m.querySelector('#clr_av')) m.querySelector('#clr_av').style.display = ''; }, (msg) => { m.querySelector('#m_err').textContent = msg; });
+  };
+  if (m.querySelector('#clr_av')) m.querySelector('#clr_av').onclick = () => {
+    photoAv = ''; m.querySelector('#box_av').innerHTML = `<div class="photo-empty">Aucune photo avant</div>`; m.querySelector('#clr_av').style.display = 'none';
+  };
+  if (m.querySelector('#inp_ap')) m.querySelector('#inp_ap').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    compressPhotoInput(f, (url) => { photoAp = url; m.querySelector('#box_ap').innerHTML = `<img src="${url}" class="photo-prev">`; if (m.querySelector('#clr_ap')) m.querySelector('#clr_ap').style.display = ''; }, (msg) => { m.querySelector('#m_err').textContent = msg; });
+  };
+  if (m.querySelector('#clr_ap')) m.querySelector('#clr_ap').onclick = () => {
+    photoAp = ''; m.querySelector('#box_ap').innerHTML = `<div class="photo-empty">Aucune photo après</div>`; m.querySelector('#clr_ap').style.display = 'none';
+  };
+
+  if (m.querySelector('#m_gps')) m.querySelector('#m_gps').onclick = () => {
+    navigator.geolocation.getCurrentPosition((p) => {
+      m.querySelector('[name=latitude]').value = p.coords.latitude.toFixed(6);
+      m.querySelector('[name=longitude]').value = p.coords.longitude.toFixed(6);
+    }, () => { m.querySelector('#m_err').textContent = 'Localisation refusée.'; }, { enableHighAccuracy: true, timeout: 15000 });
+  };
+
+  if (m.querySelector('#m_s')) m.querySelector('#m_s').onclick = async () => {
+    try {
+      assertPerm(permPrefix + (isEdit ? ':edit' : ':create'));
+      const o = {}; new FormData(m.querySelector('#m_f')).forEach((v, k) => { o[k] = v === '' ? null : v; });
+      if (o.date_prevue) o.date_prevue = new Date(o.date_prevue).toISOString();
+      if (o.date_debut) o.date_debut = new Date(o.date_debut).toISOString();
+      if (o.date_fin) o.date_fin = new Date(o.date_fin).toISOString();
+      if (!isEdit) o.created_by = user.id;
+      o.updated_by = user.id;
+      if (table === 'rapports_interventions') {
+        o.photo_avant = photoAv || null;
+        o.photo_apres = photoAp || null;
+        o.email_destinataire = (m.querySelector('#m_dest')?.value || '').trim() || null;
+      }
+      let res = isEdit ? await sb.from(table).update(o).eq('id', r.id).select('*').single() : await sb.from(table).insert(o).select('*').single();
+      if (res.error && table === 'rapports_interventions' && /photo_avant|photo_apres|email_destinataire|schema cache|column/i.test(res.error.message || '')) {
+        const { photo_avant, photo_apres, email_destinataire, ...core } = o;
+        res = isEdit ? await sb.from(table).update(core).eq('id', r.id).select('*').single() : await sb.from(table).insert(core).select('*').single();
+      }
+      if (res.error) throw new Error(res.error.message);
+      if (table === 'rapports_interventions' && PROFIL?.organisation_id) {
+        saveLocalExtras(PROFIL.organisation_id, res.data?.id || r.id, { photo_avant: o.photo_avant, photo_apres: o.photo_apres, email_destinataire: o.email_destinataire });
+      }
+      await logAction(isEdit ? 'Modification' : 'Création', T.n, res.data?.id || r.id, T.t(res.data));
+      m.remove(); await refreshData(); renderApp();
+    } catch (e) { m.querySelector('#m_err').textContent = e.message; }
+  };
+
+  if (m.querySelector('#m_del')) m.querySelector('#m_del').onclick = () => {
+    m.querySelector('#m_delzone').innerHTML = `<button type="button" class="btn del-solid sm" id="m_delok">Confirmer</button> <button type="button" class="btn alt sm" id="m_delno">Annuler</button>`;
+    m.querySelector('#m_delno').onclick = () => { m.remove(); openRecordModal(table, r); };
+    m.querySelector('#m_delok').onclick = async () => {
+      try {
+        assertPerm(permPrefix + ':delete');
+        const { error } = await sb.from(table).delete().eq('id', r.id);
+        if (error) throw new Error(error.message);
+        await logAction('Suppression', T.n, r.id, T.t(r));
+        m.remove(); await refreshData(); renderApp();
+      } catch (e) { m.querySelector('#m_err').textContent = e.message; }
+    };
+  };
+}
+
+function openAccountModal() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet">
+    <div class="sheet-hd"><div><h2>Mon compte</h2><small style="color:var(--mu)">${esc(user.email)} · ${roleSpan(userRole())}</small></div><button type="button" class="btn alt sm" id="ac_x">×</button></div>
+    <label>Nom complet</label><input id="ac_nom" value="${esc(PROFIL.nom_complet || '')}">
+    <label>Nouveau mot de passe (optionnel)</label><input id="ac_p1" type="password" autocomplete="new-password">
+    <label>Confirmer le mot de passe</label><input id="ac_p2" type="password" autocomplete="new-password">
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd);display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn alt sm" id="ac_mkorg">Créer mon entreprise</button>
+      ${IS_OWNER ? `<button type="button" class="btn alt sm" id="ac_owner" style="border-color:var(--warn);color:var(--warn)">Autorisations (${OWNER_PENDING})</button>` : ''}
+    </div>
+    <div id="ac_err" style="color:var(--bad);font-size:12.5px;margin-top:8px"></div>
+    <div id="ac_ok" style="color:var(--ok);font-size:12.5px;margin-top:8px"></div>
+    <div class="row" style="justify-content:space-between">
+      ${can('export:csv') ? `<button type="button" class="btn alt sm" id="ac_csv">Export CSV</button>` : '<span></span>'}
+      <div style="display:flex;gap:8px"><button type="button" class="btn alt" id="ac_c">Fermer</button><button type="button" class="btn" id="ac_s">Enregistrer</button></div>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('#ac_x').onclick = () => m.remove();
+  m.querySelector('#ac_c').onclick = () => m.remove();
+  if (m.querySelector('#ac_csv')) m.querySelector('#ac_csv').onclick = () => exportCsv('interventions');
+  if (m.querySelector('#ac_mkorg')) m.querySelector('#ac_mkorg').onclick = () => { m.remove(); openOrgGovModal('create'); };
+  if (m.querySelector('#ac_owner')) m.querySelector('#ac_owner').onclick = () => { m.remove(); openOrgGovModal('owner'); };
+  m.querySelector('#ac_s').onclick = async () => {
+    const err = m.querySelector('#ac_err'), ok = m.querySelector('#ac_ok'); err.textContent = ''; ok.textContent = '';
+    const nom = m.querySelector('#ac_nom').value.trim(), p1 = m.querySelector('#ac_p1').value, p2 = m.querySelector('#ac_p2').value;
+    if (p1 && p1.length < 6) return err.textContent = 'Mot de passe de 6 caractères minimum.';
+    if (p1 !== p2) return err.textContent = 'Les mots de passe ne correspondent pas.';
+    if (nom) {
+      const { error } = await sb.from('profils_utilisateurs').update({ nom_complet: nom }).eq('id', user.id);
+      if (error) return err.textContent = error.message;
+      PROFIL.nom_complet = nom; if (MEMBRES[user.id]) MEMBRES[user.id].nom_complet = nom;
+    }
+    if (p1) {
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) return err.textContent = error.message;
+      m.querySelector('#ac_p1').value = ''; m.querySelector('#ac_p2').value = '';
+    }
+    ok.textContent = 'Modifications enregistrées.'; renderApp();
+  };
+}
+
+function openQuickSearchModal() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet" style="padding:0;overflow:hidden">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:center">
+      <input id="qs_inp" placeholder="Rechercher partout (intervention, site, équipement, IP, technicien, rapport)..." style="border:0;outline:none;padding:4px 0">
+      <button type="button" class="btn alt sm" id="qs_x">Échap</button>
+    </div>
+    <div id="qs_list" style="max-height:58vh;overflow:auto"></div>
+  </div>`;
+  document.body.appendChild(m);
+  const draw = () => {
+    const q = (m.querySelector('#qs_inp').value || '').trim().toLowerCase();
+    const hits = [];
+    DATA.interventions.forEach((x) => hits.push({ tbl: 'interventions', tag: 'Intervention', title: x.titre || 'Intervention', sub: [x.statut, x.priorite].filter(Boolean).join(' · '), row: x }));
+    DATA.sites.forEach((x) => hits.push({ tbl: 'sites', tag: 'Site', title: x.nom, sub: [x.client, x.adresse].filter(Boolean).join(' · '), row: x }));
+    DATA.equipements.forEach((x) => hits.push({ tbl: 'equipements', tag: 'Équipement', title: x.identifiant_equipement || [x.type, x.modele].filter(Boolean).join(' ') || 'Équipement', sub: [x.marque, x.adresse_ip].filter(Boolean).join(' · '), row: x }));
+    DATA.techniciens.forEach((x) => hits.push({ tbl: 'techniciens', tag: 'Technicien', title: x.nom, sub: [x.specialite, x.telephone].filter(Boolean).join(' · '), row: x }));
+    DATA.rapports_interventions.forEach((x) => hits.push({ tbl: 'rapports_interventions', tag: 'Rapport', title: x.resume || 'Rapport', sub: fmt(x.created_at), row: x }));
+    const res = (q ? hits.filter((h) => (h.title + ' ' + h.sub).toLowerCase().includes(q)) : hits).slice(0, 14);
+    m.querySelector('#qs_list').innerHTML = res.length
+      ? res.map((h, i) => `<div class="m-card click" data-qhit="${i}"><div class="m-top"><b>${esc(h.title)}</b><span style="font-size:11px;color:var(--mu)">${esc(h.tag)}</span></div>${h.sub ? `<div class="m-sub"><span>${esc(h.sub)}</span></div>` : ''}</div>`).join('')
+      : `<div class="empty">Aucun résultat.</div>`;
+    m.querySelectorAll('[data-qhit]').forEach((el) => el.onclick = () => {
+      const hit = res[Number(el.dataset.qhit)]; m.remove(); if (hit) openRecordModal(hit.tbl, hit.row);
+    });
+  };
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('#qs_x').onclick = () => m.remove();
+  m.querySelector('#qs_inp').oninput = draw;
+  draw();
+  setTimeout(() => m.querySelector('#qs_inp').focus(), 20);
+}
+
+async function openOrgGovModal(tab = 'create') {
+  const st = await refreshOwnerStatus();
+  let ownerReqs = [];
+  if (st.isOwner && location.protocol !== 'file:') {
+    try {
+      const tok = await getBearer();
+      const res = await fetch(location.origin + '/api/owner/org-requests', { headers: { Authorization: 'Bearer ' + tok } });
+      if (res.ok) ownerReqs = (await res.json()).requests || [];
+    } catch (e) {}
+  }
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = (msg = '', info = '') => {
+    m.innerHTML = `<div class="sheet">
+      <div class="sheet-hd"><div><h2>Créer une entreprise & gouvernance</h2><small style="color:var(--mu)">Validation réservée au propriétaire de la plateforme</small></div><button type="button" class="btn alt sm" id="og_x">×</button></div>
+      <div class="seg">
+        <button type="button" class="${tab === 'create' ? 'on' : ''}" data-ogt="create">Créer mon entreprise</button>
+        ${st.isOwner ? `<button type="button" class="${tab === 'owner' ? 'on' : ''}" data-ogt="owner">Autorisations (${ownerReqs.filter((r) => r.status === 'pending').length})</button>` : ''}
+      </div>
+      ${tab === 'create' ? `
+        <label>Nom de l'entreprise</label><input id="og_org" placeholder="Ex : Groupe Énergie Nord">
+        ${!st.isOwner ? `<label>Secteur / Ville (optionnel)</label><input id="og_sec"><label>Motif (optionnel)</label><textarea id="og_just" rows="2"></textarea>` : ''}
+        ${msg ? `<div class="alert err" style="margin-top:10px">${esc(msg)}</div>` : ''}
+        ${info ? `<div class="alert ok" style="margin-top:10px">${esc(info)}</div>` : ''}
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="og_sub">${st.isOwner ? 'Créer et activer maintenant' : 'Envoyer au propriétaire'}</button></div>
+        ${st.requests.length ? `<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)">${st.requests.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:12.5px"><span><b>${esc(r.orgName)}</b></span>${r.status === 'approved' ? `<button type="button" class="btn ok sm" data-ogact="${r.id}" data-ogname="${esc(r.orgName)}">Activer</button>` : `<span style="color:var(--mu)">${esc(r.status)}</span>`}</div>`).join('')}</div>` : ''}
+      ` : `
+        <div>${ownerReqs.length ? ownerReqs.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:12.5px"><div><b>${esc(r.orgName)}</b><div style="font-size:11px;color:var(--mu)">${esc(r.requesterName)} · ${esc(r.requesterEmail)}</div></div>${r.status === 'pending' ? `<div><button type="button" class="btn ok sm" data-ogdec="${r.id}:approved">Autoriser</button> <button type="button" class="btn del sm" data-ogdec="${r.id}:rejected">Refuser</button></div>` : `<span style="color:var(--mu)">${esc(r.status)}</span>`}</div>`).join('') : `<div class="empty">Aucune demande.</div>`}</div>
+      `}
+    </div>`;
+    m.querySelector('#og_x').onclick = () => m.remove();
+    m.querySelectorAll('[data-ogt]').forEach((b) => b.onclick = () => { tab = b.dataset.ogt; draw(); });
+    if (m.querySelector('#og_sub')) m.querySelector('#og_sub').onclick = async () => {
+      const org = (m.querySelector('#og_org')?.value || '').trim();
+      if (!org) return draw('Saisissez le nom de l’entreprise.');
+      if (location.protocol === 'file:') return draw('Ouvrez Maintenia depuis le serveur web pour soumettre une demande.');
+      try {
+        const tok = await getBearer();
+        const res = await fetch(location.origin + '/api/org-requests', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ orgName: org, requesterName: PROFIL.nom_complet || user.email, sector: (m.querySelector('#og_sec')?.value || '').trim(), justification: (m.querySelector('#og_just')?.value || '').trim() })
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(out.error || 'Erreur.');
+        if (out.autoApproved) {
+          await fetch(location.origin + '/api/org-requests/' + encodeURIComponent(out.request.id) + '/activate', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+          const rpc = await sb.rpc('creer_entreprise', { p_nom: org, p_nom_complet: PROFIL.nom_complet || user.email });
+          if (rpc.error) throw new Error(rpc.error.message);
+          m.remove(); return boot();
+        }
+        draw('', 'Demande envoyée au propriétaire pour confirmation.');
+      } catch (e) { draw(e.message); }
+    };
+    m.querySelectorAll('[data-ogact]').forEach((b) => b.onclick = async () => {
+      try {
+        const tok = await getBearer();
+        const r = await fetch(location.origin + '/api/org-requests/' + encodeURIComponent(b.dataset.ogact) + '/activate', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+        if (!r.ok) throw new Error((await r.json()).error || 'Non autorisée.');
+        const rpc = await sb.rpc('creer_entreprise', { p_nom: b.dataset.ogname, p_nom_complet: PROFIL.nom_complet || user.email });
+        if (rpc.error) throw new Error(rpc.error.message);
+        m.remove(); boot();
+      } catch (e) { draw(e.message); }
+    });
+    m.querySelectorAll('[data-ogdec]').forEach((b) => b.onclick = async () => {
+      const [id, decision] = b.dataset.ogdec.split(':');
+      try {
+        const tok = await getBearer();
+        await fetch(location.origin + '/api/owner/org-requests/' + encodeURIComponent(id) + '/decision', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ decision })
+        });
+        m.remove(); openOrgGovModal('owner');
+      } catch (e) { draw(e.message); }
+    });
+  };
+  document.body.appendChild(m);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  draw();
+}
+
+function exportCsv(table = 'interventions') {
+  const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  let filename = (table || 'interventions') + '.csv';
+  let head = ['Titre', 'Type', 'Statut', 'Priorité', 'Site', 'Date prévue', 'Début', 'Fin', 'Description', 'Créée le'];
+  let rows = DATA.interventions.map((r) => [r.titre, r.type, r.statut, r.priorite, r.sites && r.sites.nom, r.date_prevue, r.date_debut, r.date_fin, r.description, r.created_at]);
+  if (table === 'sites') {
+    head = ['Nom', 'Client', 'Adresse', 'Latitude', 'Longitude', 'État', 'Créé le'];
+    rows = DATA.sites.map((s) => [s.nom, s.client, s.adresse, s.latitude, s.longitude, computeSiteState(s.id, DATA.equipements).state, s.created_at]);
+  } else if (table === 'equipements') {
+    head = ['Type', 'Identifiant', 'Marque', 'Modèle', 'N° Série', 'IP / Host', 'État', 'Créé le'];
+    rows = DATA.equipements.map((e) => [e.type, e.identifiant_equipement, e.marque, e.modele, e.numero_serie, e.adresse_ip, e.etat_connexion, e.created_at]);
+  } else if (table === 'techniciens') {
+    head = ['Nom', 'Spécialité', 'Téléphone', 'Créé le'];
+    rows = DATA.techniciens.map((t) => [t.nom, t.specialite, t.telephone, t.created_at]);
+  } else if (table === 'rapports_interventions') {
+    head = ['Résumé', 'Actions réalisées', 'Matériel utilisé', 'Résultat', 'Destinataire', 'Créé le'];
+    rows = DATA.rapports_interventions.map((r) => [r.resume, r.actions_realisees, r.materiel_utilise, r.resultat, r.email_destinataire, r.created_at]);
+  }
+  const blob = new Blob(['\ufeff' + [head.map(cell).join(';')].concat(rows.map((l) => l.map(cell).join(';'))).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+}
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && user && PROFIL && PROFIL.organisation_id) {
+    e.preventDefault(); openQuickSearchModal();
+  }
+});
+
+async function openReportPreviewModal(id) {
+  if (!can('rapports:print')) return;
+  const { data: r, error } = await sb.from('rapports_interventions').select('*, interventions(*, sites(nom,adresse), equipements(type,marque,modele,numero_serie), techniciens(nom))').eq('id', id).single();
+  if (error || !r) return;
+  const ex = PROFIL?.organisation_id ? (loadLocalExtras(PROFIL.organisation_id)[id] || {}) : {};
+  const i = r.interventions || {}, s = i.sites || {}, e = i.equipements || {}, t = i.techniciens || {};
+  const photoAv = r.photo_avant || ex.photo_avant || '';
+  const photoAp = r.photo_apres || ex.photo_apres || '';
+  const destInit = r.email_destinataire || ex.email_destinataire || CFG.email_rapports || '';
+  const companyLogo = getCompanyLogo();
+  const orgName = (ORG && ORG.nom) || CFG.nom_organisation || 'Entreprise';
+  const typeStatus = [i.type, i.statut].filter(Boolean).join(' · ');
+  const siteStr = [s.nom, s.adresse].filter(Boolean).join(', ');
+  const eqStr = [e.type, e.marque, e.modele, e.numero_serie].filter(Boolean).join(' ');
+  const authorStr = nomAuteur(r.created_by);
+  const dateStr = fmt(r.created_at);
+
+  const sec = (h, v) => v ? `<div style="margin-top:14px"><h4 style="margin:0 0 4px;font-size:11px;text-transform:uppercase;color:#64748b">${h}</h4><p style="margin:0;white-space:pre-wrap;font-size:13.5px;color:#1e293b">${esc(v)}</p></div>` : '';
+
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet wide">
+    <div style="background:var(--surface);padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+      <div><h2 class="fd" style="margin:0;font-size:15.5px">Aperçu PDF du rapport</h2><small style="color:var(--mu)">Vérifiez le rendu, les photos et l'e-mail destinataire.</small></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <input id="pv_em" type="email" value="${esc(destInit)}" placeholder="Destinataire e-mail..." style="width:200px;padding:6px 10px;font-size:12px">
+        <button type="button" class="btn alt sm" id="pv_mail">Envoyer par e-mail</button>
+        <button type="button" class="btn alt sm" id="pv_cp">Copier</button>
+        <button type="button" class="btn sm" id="pv_pr">Imprimer / PDF</button>
+        <button type="button" class="btn alt sm" id="pv_x">×</button>
+      </div>
+    </div>
+    <div class="a4-wrap">
+      <div class="a4-paper">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;border-bottom:2px solid ${esc(CFG.couleur || '#0a2547')}">
+          <div style="display:flex;align-items:center;gap:12px">
+            ${companyLogo ? `<img src="${companyLogo}" alt="" style="height:52px;max-width:140px;object-fit:contain">` : ''}
+            <div><b class="fd" style="font-size:17px">${esc(orgName)}</b>${CFG.contact ? `<div style="font-size:11.5px;color:#475569;white-space:pre-wrap">${esc(CFG.contact)}</div>` : ''}</div>
+          </div>
+          <div style="text-align:right"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b">Rapport d'intervention</div><div class="mono" style="font-size:12px;color:#475569">${esc(dateStr)}</div></div>
+        </div>
+        <h3 class="fd" style="margin:16px 0 4px;font-size:19px">${esc(i.titre || 'Rapport technique')}</h3>
+        <div class="a4-meta">
+          <div><span style="color:#64748b">Type / Statut :</span> <b>${esc(typeStatus || '—')}</b></div>
+          <div><span style="color:#64748b">Site :</span> <b>${esc(siteStr || '—')}</b></div>
+          <div><span style="color:#64748b">Équipement :</span> <b>${esc(eqStr || '—')}</b></div>
+          <div><span style="color:#64748b">Technicien :</span> <b>${esc(t.nom || '—')}</b></div>
+          <div><span style="color:#64748b">Rédigé par :</span> <b>${esc(authorStr || '—')}</b></div>
+        </div>
+        ${sec('Résumé', r.resume)}${sec('Actions réalisées', r.actions_realisees)}${sec('Matériel utilisé', r.materiel_utilise)}${sec('Résultat', r.resultat)}
+        ${(photoAv || photoAp) ? `<div style="margin-top:18px"><h4 style="margin:0 0 8px;font-size:11px;text-transform:uppercase;color:#64748b">Photos avant / après intervention</h4><div class="grid-2">
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px"><div style="font-size:12px;font-weight:600;margin-bottom:6px">Avant intervention</div>${photoAv ? `<img src="${photoAv}" style="width:100%;height:190px;object-fit:cover;border-radius:5px">` : `<div style="font-size:12px;color:#94a3b8">Non fournie</div>`}</div>
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px"><div style="font-size:12px;font-weight:600;margin-bottom:6px">Après intervention</div>${photoAp ? `<img src="${photoAp}" style="width:100%;height:190px;object-fit:cover;border-radius:5px">` : `<div style="font-size:12px;color:#94a3b8">Non fournie</div>`}</div>
+        </div></div>` : ''}
+        <div style="margin-top:22px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span>${esc(CFG.copyright || '')}</span><span>Document généré via Maintenia</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  m.onclick = (e2) => { if (e2.target === m) m.remove(); };
+  m.querySelector('#pv_x').onclick = () => m.remove();
+
+  const buildBodyTxt = () => [
+    `Rapport d'intervention — ${i.titre || 'Rapport technique'}`,
+    `Entreprise : ${orgName}`,
+    dateStr ? `Date : ${dateStr}` : '',
+    siteStr ? `Site : ${siteStr}` : '',
+    eqStr ? `Équipement : ${eqStr}` : '',
+    t.nom ? `Technicien : ${t.nom}` : '',
+    r.resume ? `\nRésumé :\n${r.resume}` : '',
+    r.actions_realisees ? `\nActions réalisées :\n${r.actions_realisees}` : '',
+    r.materiel_utilise ? `\nMatériel utilisé :\n${r.materiel_utilise}` : '',
+    r.resultat ? `\nRésultat :\n${r.resultat}` : ''
+  ].filter(Boolean).join('\n');
+
+  m.querySelector('#pv_mail').onclick = () => {
+    const to = encodeURIComponent(m.querySelector('#pv_em').value.trim());
+    const sub = encodeURIComponent(`Rapport d'intervention : ${i.titre || 'Maintenia'}`);
+    const body = encodeURIComponent(buildBodyTxt());
+    const a = document.createElement('a'); a.href = `mailto:${to}?subject=${sub}&body=${body}`;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  m.querySelector('#pv_cp').onclick = async () => {
+    try { await navigator.clipboard.writeText(buildBodyTxt()); m.querySelector('#pv_cp').textContent = 'Copié'; setTimeout(() => { m.querySelector('#pv_cp').textContent = 'Copier'; }, 1500); } catch (e2) {}
+  };
+  m.querySelector('#pv_pr').onclick = () => {
+    const b = (h, v) => v ? `<h3>${h}</h3><p>${esc(v)}</p>` : '';
+    $('#print').innerHTML = `<div class="ph">${companyLogo ? `<img src="${companyLogo}" alt="">` : ''}<div><b>${esc(orgName)}</b><p>${esc(CFG.contact)}</p></div></div>
+    <h1>Rapport d'intervention</h1><p><b>${esc(i.titre || '')}</b></p>
+    ${b('Type / statut', typeStatus)}${b('Site', siteStr)}${b('Équipement', eqStr)}${b('Technicien', t.nom)}${b('Rédigé par', authorStr)}${b('Date', dateStr)}
+    ${b('Résumé', r.resume)}${b('Actions réalisées', r.actions_realisees)}${b('Matériel utilisé', r.materiel_utilise)}${b('Résultat', r.resultat)}
+    ${(photoAv || photoAp) ? `<h3>Photos avant / après intervention</h3><div class="photos-print">
+      <div><b style="font-size:12px">Avant intervention</b>${photoAv ? `<img src="${photoAv}">` : '<p>Non fournie</p>'}</div>
+      <div><b style="font-size:12px">Après intervention</b>${photoAp ? `<img src="${photoAp}">` : '<p>Non fournie</p>'}</div>
+    </div>` : ''}
+    <p style="margin-top:24px;font-size:11px;color:#555">${esc(CFG.copyright || '')}</p>`;
+    window.print();
+  };
+}
+
+const SECURITY_SQL = `-- Script SQL recommandé pour Supabase -> SQL Editor
+create or replace function public.mon_organisation_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select organisation_id from public.profils_utilisateurs where id = auth.uid() limit 1;
+$$;
+
+create or replace function public.est_admin_entreprise()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profils_utilisateurs
+    where id = auth.uid() and lower(role) = 'admin' and organisation_id is not null
+  );
+$$;
+
+alter table public.profils_utilisateurs enable row level security;
+drop policy if exists "membres_meme_entreprise" on public.profils_utilisateurs;
+create policy "membres_meme_entreprise" on public.profils_utilisateurs for select to authenticated
+using (id = auth.uid() or (organisation_id is not null and organisation_id = public.mon_organisation_id()));
+
+drop policy if exists "admin_gere_profils" on public.profils_utilisateurs;
+create policy "admin_gere_profils" on public.profils_utilisateurs for all to authenticated
+using (id = auth.uid() or (public.est_admin_entreprise() and organisation_id = public.mon_organisation_id()))
+with check (organisation_id = public.mon_organisation_id() and (id = auth.uid() or public.est_admin_entreprise()));
+
+create or replace function public.supprimer_utilisateur(p_user_id uuid)
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare v_org_admin uuid; v_org_cible uuid;
+begin
+  if not public.est_admin_entreprise() then raise exception 'Accès refusé : rôle administrateur requis.'; end if;
+  if p_user_id = auth.uid() then raise exception 'Suppression de votre propre compte interdite.'; end if;
+  select organisation_id into v_org_admin from public.profils_utilisateurs where id = auth.uid();
+  select organisation_id into v_org_cible from public.profils_utilisateurs where id = p_user_id;
+  if v_org_cible is null or v_org_cible <> v_org_admin then raise exception 'Utilisateur introuvable dans votre entreprise.'; end if;
+  delete from public.profils_utilisateurs where id = p_user_id and organisation_id = v_org_admin;
+  delete from auth.users where id = p_user_id;
+end;
+$$;
+
+create or replace function public.supprimer_entreprise(p_organisation_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_org_admin uuid;
+begin
+  if not public.est_admin_entreprise() then raise exception 'Accès refusé : rôle administrateur requis.'; end if;
+  select organisation_id into v_org_admin from public.profils_utilisateurs where id = auth.uid();
+  if v_org_admin is null or v_org_admin <> p_organisation_id then raise exception 'Vous ne pouvez supprimer que votre entreprise active.'; end if;
+  delete from public.journal_activite where organisation_id = p_organisation_id;
+  delete from public.rapports_interventions where organisation_id = p_organisation_id;
+  delete from public.interventions where organisation_id = p_organisation_id;
+  delete from public.equipements where organisation_id = p_organisation_id;
+  delete from public.techniciens where organisation_id = p_organisation_id;
+  delete from public.sites where organisation_id = p_organisation_id;
+  delete from public.parametres_entreprise where organisation_id = p_organisation_id;
+  update public.profils_utilisateurs set organisation_id = null, role = 'membre' where organisation_id = p_organisation_id;
+  delete from public.organisations where id = p_organisation_id;
+end;
+$$;
+
+alter table public.parametres_entreprise add column if not exists email_rapports text;
+alter table public.parametres_entreprise add column if not exists background_url text;
+alter table public.parametres_entreprise add column if not exists font_size text;
+alter table public.parametres_entreprise add column if not exists font_weight text;
+alter table public.rapports_interventions add column if not exists photo_avant text;
+alter table public.rapports_interventions add column if not exists photo_apres text;
+alter table public.rapports_interventions add column if not exists email_destinataire text;`;
+
+async function probeSingleNodeHtml(eqId) {
+  if (!can('supervision:probe')) return;
+  const eq = DATA.equipements.find((x) => String(x.id) === String(eqId));
+  if (!eq) return;
+  if (!eq.adresse_ip || !eq.adresse_ip.trim()) {
+    FLASH.err = 'Renseignez une adresse IP ou un hôte sur cet équipement.';
+    renderApp();
+    return openRecordModal('equipements', eq);
+  }
+  const orgId = PROFIL.organisation_id;
+  const map = loadNetCfgMap(orgId);
+  const cfg = getNodeCfg(eq, map);
+  NET_BUSY[eq.id] = true; FLASH = { err: '', ok: '' }; renderApp();
+  try {
+    const { data: sess } = await sb.auth.getSession();
+    const token = sess.session?.access_token || '';
+    const apiBase = location.protocol === 'file:' ? '' : location.origin;
+    if (!apiBase) throw new Error('Mode fichier local : utilisez la Sonde LAN Node.js ou MikroTik Netwatch, ou ouvrez Maintenia depuis le serveur.');
+    const res = await fetch(apiBase + '/api/network/probe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ equipementId: eq.id, host: eq.adresse_ip, vendor: cfg.vendor, protocol: cfg.protocol, port: cfg.port, probePath: cfg.probePath, latencyWarnMs: cfg.latencyWarnMs })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Erreur sonde');
+    cfg.lastStatus = out.status; cfg.lastLatencyMs = out.latencyMs; cfg.lastError = out.error || null; cfg.lastCheckedAt = out.checkedAt;
+    cfg.history = [...(cfg.history || []), { checkedAt: out.checkedAt, status: out.status, latencyMs: out.latencyMs }].slice(-16);
+    map[eq.id] = cfg; saveNetCfgMap(orgId, map);
+    const mapped = (out.status === 'online' || out.status === 'degrade') ? 'online' : out.status === 'offline' ? 'offline' : null;
+    if (mapped && can('equipements:quick_state') && (eq.etat_connexion || 'inconnu') !== mapped) {
+      await sb.from('equipements').update({ etat_connexion: mapped, updated_by: user.id }).eq('id', eq.id);
+      await refreshData();
+    }
+    if (out.status === 'private_lan') FLASH.err = out.error;
+  } catch (e) { FLASH.err = e.message; }
+  delete NET_BUSY[eq.id]; renderApp();
+}
+
+async function scanAllNodesHtml() {
+  if (!can('supervision:probe') || NET_SCANNING) return;
+  const orgId = PROFIL.organisation_id;
+  const map = loadNetCfgMap(orgId);
+  const items = DATA.equipements.filter((e) => e.adresse_ip && e.adresse_ip.trim()).map((eq) => ({ equipementId: eq.id, host: eq.adresse_ip, ...getNodeCfg(eq, map) }));
+  if (!items.length) { FLASH.err = 'Aucun équipement avec IP configurée.'; return renderApp(); }
+  NET_SCANNING = true; FLASH = { err: '', ok: '' }; renderApp();
+  try {
+    const { data: sess } = await sb.auth.getSession();
+    const token = sess.session?.access_token || '';
+    const apiBase = location.protocol === 'file:' ? '' : location.origin;
+    if (!apiBase) throw new Error('Mode fichier local : ouvrez Maintenia depuis le serveur ou utilisez la Sonde LAN.');
+    const res = await fetch(apiBase + '/api/network/probe-batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ items })
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || 'Erreur scan');
+    let synced = 0;
+    for (const r of (out.results || [])) {
+      const eq = DATA.equipements.find((x) => String(x.id) === String(r.equipementId));
+      if (!eq) continue;
+      const cfg = getNodeCfg(eq, map);
+      cfg.lastStatus = r.status; cfg.lastLatencyMs = r.latencyMs; cfg.lastError = r.error || null; cfg.lastCheckedAt = r.checkedAt;
+      cfg.history = [...(cfg.history || []), { checkedAt: r.checkedAt, status: r.status, latencyMs: r.latencyMs }].slice(-16);
+      map[eq.id] = cfg;
+      const mapped = (r.status === 'online' || r.status === 'degrade') ? 'online' : r.status === 'offline' ? 'offline' : null;
+      if (mapped && can('equipements:quick_state') && (eq.etat_connexion || 'inconnu') !== mapped) {
+        await sb.from('equipements').update({ etat_connexion: mapped, updated_by: user.id }).eq('id', eq.id);
+        synced++;
+      }
+    }
+    saveNetCfgMap(orgId, map);
+    await refreshData();
+    FLASH.ok = `Scan terminé (${(out.results || []).length} cibles, ${synced} état(s) synchronisé(s)).`;
+  } catch (e) { FLASH.err = e.message; }
+  NET_SCANNING = false; renderApp();
+}
+
+function openProbeCfgModal(eqId) {
+  const eq = DATA.equipements.find((x) => String(x.id) === String(eqId));
+  if (!eq) return;
+  const orgId = PROFIL.organisation_id;
+  const map = loadNetCfgMap(orgId);
+  const cfg = getNodeCfg(eq, map);
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet">
+    <div class="sheet-hd"><div><h2>Sonde réseau</h2><small style="color:var(--mu)">${esc(eq.identifiant_equipement || eq.type)} · ${esc(eq.adresse_ip || 'sans IP')}</small></div><button type="button" class="btn alt sm" id="pc_x">×</button></div>
+    <label>Constructeur / Type</label>
+    <select id="pc_v">${NET_VENDORS.map((v) => `<option value="${v.id}" ${cfg.vendor === v.id ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+    <div class="grid-2">
+      <div><label>Protocole</label><select id="pc_pr">${['tcp','https','http','rest_api','rtsp'].map((p) => `<option value="${p}" ${cfg.protocol === p ? 'selected' : ''}>${p.toUpperCase()}</option>`).join('')}</select></div>
+      <div><label>Port</label><input id="pc_po" type="number" value="${cfg.port}"></div>
+    </div>
+    <div class="grid-2">
+      <div><label>Chemin HTTP / API</label><input id="pc_pa" value="${esc(cfg.probePath || '/')}"></div>
+      <div><label>Seuil latence (ms)</label><input id="pc_lw" type="number" value="${cfg.latencyWarnMs || 180}"></div>
+    </div>
+    ${can('equipements:quick_state') ? `<div class="row" style="justify-content:space-between;padding-top:8px;border-top:1px solid var(--bd)"><span style="font-size:12px;color:var(--mu)">État manuel :</span><div><button type="button" class="btn ok sm" id="pc_on">Online</button> <button type="button" class="btn del-solid sm" id="pc_off">Offline</button></div></div>` : ''}
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" id="pc_c">Annuler</button><button type="button" class="btn" id="pc_s">Enregistrer</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('#pc_x').onclick = () => m.remove();
+  m.querySelector('#pc_c').onclick = () => m.remove();
+  m.querySelector('#pc_v').onchange = (e) => {
+    const vp = NET_VMAP[e.target.value] || NET_VMAP.autre;
+    m.querySelector('#pc_pr').value = vp.proto;
+    m.querySelector('#pc_po').value = vp.port;
+    m.querySelector('#pc_pa').value = vp.path;
+    m.querySelector('#pc_lw').value = vp.warn;
+  };
+  if (m.querySelector('#pc_on')) m.querySelector('#pc_on').onclick = async () => {
+    await sb.from('equipements').update({ etat_connexion: 'online', updated_by: user.id }).eq('id', eq.id);
+    cfg.lastStatus = 'online'; map[eq.id] = cfg; saveNetCfgMap(orgId, map); m.remove(); await refreshData(); renderApp();
+  };
+  if (m.querySelector('#pc_off')) m.querySelector('#pc_off').onclick = async () => {
+    await sb.from('equipements').update({ etat_connexion: 'offline', updated_by: user.id }).eq('id', eq.id);
+    cfg.lastStatus = 'offline'; map[eq.id] = cfg; saveNetCfgMap(orgId, map); m.remove(); await refreshData(); renderApp();
+  };
+  m.querySelector('#pc_s').onclick = () => {
+    cfg.vendor = m.querySelector('#pc_v').value;
+    cfg.protocol = m.querySelector('#pc_pr').value;
+    cfg.port = Number(m.querySelector('#pc_po').value) || 443;
+    cfg.probePath = m.querySelector('#pc_pa').value.trim() || '/';
+    cfg.latencyWarnMs = Number(m.querySelector('#pc_lw').value) || 180;
+    map[eq.id] = cfg; saveNetCfgMap(orgId, map); m.remove(); renderApp();
+  };
+}
+
+function openNetAgentModal() {
+  const orgId = PROFIL.organisation_id;
+  const map = loadNetCfgMap(orgId);
+  const origin = location.protocol === 'file:' ? 'https://VOTRE_SERVEUR_MAINTENIA' : location.origin;
+  const targets = DATA.equipements.filter((e) => e.adresse_ip && e.adresse_ip.trim()).map((e) => {
+    const c = getNodeCfg(e, map);
+    return { equipementId: e.id, label: e.identifiant_equipement || e.type, host: e.adresse_ip, port: c.port, protocol: c.protocol };
+  });
+  const script = `// Sonde Locale Maintenia (Node.js)\nimport net from 'node:net';\nconst URL='${origin}';\nconst TOKEN=process.env.MAINTENIA_TOKEN||'';\nconst TARGETS=${JSON.stringify(targets, null, 2)};\n// Test TCP sur votre LAN privé puis envoi vers /api/network/agent-push`;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet wide" style="padding:20px">
+    <div class="sheet-hd" style="padding:0 0 12px"><div><h2>Sonde LAN locale & MikroTik Netwatch</h2><small style="color:var(--mu)">Pour les adresses privées (192.168.x.x, 10.x.x.x) derrière NAT.</small></div><button type="button" class="btn alt sm" id="ag_x">×</button></div>
+    <p style="font-size:12.5px;color:var(--mu)">Les IP publiques sont sondées directement par Maintenia. Pour les réseaux locaux privés, exécutez la sonde sur le site ou ajoutez un Netwatch MikroTik pointant vers <span class="mono">${esc(origin)}/api/network/agent-push</span>.</p>
+    <pre class="sqlbox" style="max-height:220px">${esc(script)}</pre>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" id="ag_cp">Copier</button><button type="button" class="btn" id="ag_c">Fermer</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  m.querySelector('#ag_x').onclick = () => m.remove();
+  m.querySelector('#ag_c').onclick = () => m.remove();
+  m.querySelector('#ag_cp').onclick = () => { navigator.clipboard.writeText(script); m.querySelector('#ag_cp').textContent = 'Copié'; };
+}
+
+boot();
+</script>
+</body>
+</html>
